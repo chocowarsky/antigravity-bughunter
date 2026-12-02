@@ -7,13 +7,11 @@ records solve-rate, autonomy, and cost — with a skills-on / skills-off **ablat
 
 ## How it works
 ```
-challenge ─▶ reset target (clean oracle) ─▶ claude -p (agent: skills + Burp MCP)
+challenge ─▶ reset target (clean oracle) ─▶ agy -p (agent: skills + Burp MCP)
           ─▶ poll target's self-graded oracle ─▶ record {solved, turns, cost, tokens}
 ```
-- **Execution engine:** `claude -p` (headless Claude Code). Skills auto-activate from
-  `~/.claude/skills/` by description; the Burp MCP (`burp-mcp.json`) gives it HTTP "hands".
-- **Ablation:** skills-off runs add `--disable-slash-commands` (disables all skills).
-  Everything else identical, model held constant → the delta isolates the skills.
+- **Execution engine:** `agy -p` (headless Antigravity by default; pass `--backend claude` for Claude Code). Skills load from the installed `bughunter` plugin (`~/.gemini/config/plugins/bughunter/skills/`) or `--agent`; Burp MCP (`burp-mcp.json`) gives it HTTP "hands".
+- **Ablation:** baseline runs swap to a minimal isolated agent config (`--backend claude` adds `--disable-slash-commands`). Everything else identical, model held constant → the delta isolates the skills.
 - **Oracle (ground truth):** the target grades itself. v0 uses **OWASP Juice Shop**
   (`GET /api/Challenges` → `solved` booleans). No human scoring.
 - **Isolation:** the target is `docker restart`ed before every run, so each run starts

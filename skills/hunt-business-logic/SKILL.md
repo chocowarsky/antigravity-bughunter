@@ -1,6 +1,6 @@
 ---
 name: hunt-business-logic
-description: Hunting skill for business logic vulnerabilities. Built from 12 public bug bounty reports. Covers coupon-race-stacking (Instacart, Stripe, Reverb), negative-quantity-in-cart price tampering (Upserve, Eternal/Zomato), decimal/fraction price-field overflow (Shipt), client-side checkout amount trust on PayPal redirect (WordPress.org), price-per-unit mass-assignment (Krisp), and archived-price swap / cart-TOCTOU (Stripe). Use when hunting business logic — heavy emphasis on financial-impact-demonstrated cases.
+description: "Hunt business logic flaws with financial/state impact: coupon race stacking, negative quantity or price tampering, decimal/fraction overflow, client-side checkout amount trust, mass-assigned pricing, and cart TOCTOU."
 sources: hackerone_public, github
 report_count: 25
 ---

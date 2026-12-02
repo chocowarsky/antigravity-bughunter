@@ -1,13 +1,13 @@
-# `cbh` — claude-bughunter CLI
+# `cbh` — antigravity-bughunter CLI
 
-> **Secondary interface — slash commands are primary.** Inside a Claude Code conversation, use the slash commands (`/recon`, `/hunt`, `/triage`, `/report`, `/validate`, `/chain`, `/autopilot`, `/scope`, etc.) — they leverage the full skill content and the LLM's judgment.
+> **Secondary interface — Antigravity slash commands are primary.** Inside an Antigravity conversation, use the slash commands (`/recon`, `/recon-diff`, `/hunt`, `/triage`, `/report`, `/validate`, `/chain`, `/autopilot`, `/scope`, etc.) — they leverage the full skill content and agents (`bughunter`, `hunt-worker`, `triage-validator`).
 >
-> `cbh` is the **terminal-native deterministic runner** — use it when you're outside Claude Code, automating in CI/CD, running scheduled recon, or verifying labs reproducibly. Same skills, different execution model.
+> `cbh` is the **terminal-native deterministic runner** — use it from bash/CI, running scheduled recon, or verifying labs reproducibly. Same skills, deterministic execution model.
 >
 > **Availability — three ways to run `cbh`:**
-> 1. **From a git clone** (no install): `python3 scripts/cbh.py <cmd>` — uses the live `skills/` + `docs/disclosed-reports/`.
-> 2. **Installed standalone** (works without the repo): `pipx install claude-bughunter` (released, version-pinnable; or `pipx install git+https://github.com/elementalsouls/Claude-BugHunter` for the tip of main, or `pip install .` from a clone). Gives you a global `cbh` backed by a bundled skill index; recon output goes to `./recon/` (override with `--out`), and skill/report pointers link to GitHub.
-> 3. It does **not** ship with the plugin — the plugin provides skills + slash commands only.
+> 1. **From a git clone**: `python3 -m cbh.cli <cmd>` — uses the live `skills/` + `docs/disclosed-reports/`.
+> 2. **Installed editable via `uv`**: `uv tool install --force --editable . --with requests` (done automatically by `scripts/install.sh`). Reads `~/.gemini/config/plugins/bughunter/skills/` automatically when installed alongside the plugin, with bundled `cbh/data/skill_index.json` fallback.
+> 3. **Standalone**: `uv tool install git+https://github.com/chocowarsky/antigravity-bughunter`.
 >
 > Regenerate the bundled index after editing skills: `python3 scripts/gen_skill_index.py`.
 
@@ -15,12 +15,12 @@
 
 | Use case | Use this |
 |---|---|
-| Hunting a new target conversationally, applying judgment | **Slash commands** in Claude Code (`/hunt`, `/triage`, etc.) |
-| Building a chain across multiple primitives | **Slash commands** — LLM keeps state across the conversation |
+| Hunting a new target conversationally, applying judgment | **Slash commands** in Antigravity (`/hunt`, `/triage`, etc.) |
+| Building a chain across multiple primitives | **Slash commands** — agent keeps state across the conversation |
 | Scheduled / CI / scripted runs | **`cbh`** — deterministic exit codes, identical output across runs |
 | Bulk passive recon (hundreds of subdomains) | **`cbh recon`** — real `subfinder`/`dig`/`curl`, no LLM in the loop |
 | Verifying labs / reproducing claims | **`cbh`** — every Phase 2 doc's curls work via `cbh` too |
-| Reading skills without Claude Code installed | **`cbh`** + browsing `skills/` and `docs/disclosed-reports/` |
+| Reading skills outside Antigravity | **`cbh`** + browsing `skills/` and `docs/disclosed-reports/` |
 | Triage gate at PR time / pre-submit linting | **`cbh triage`** — deterministic keyword-match against the 7-Question Gate |
 
 The two interfaces consume the same content (`skills/` + `docs/disclosed-reports/`). They produce different outputs because they execute differently. Pick by context, not by preference.
@@ -82,7 +82,7 @@ cbh recon target.com   # auto-detected
 
 What happens after: every host `cbh recon` probes appears in Burp's Target → Site map. Each title-extracted live host is one click from Repeater. You drive the actual attacks from Burp; `cbh` did the bulk discovery + classification.
 
-**B. Burp MCP — conversational hunting via Claude Code.** If you've installed the Burp MCP server BApp extension (typical port `127.0.0.1:9876`) and registered it with Claude Code via `claude mcp add burp -s user -- java -jar ~/.BurpSuite/mcp-proxy/mcp-proxy-all.jar`, you can do the hunt loop entirely in a Claude conversation:
+**B. Burp MCP — conversational hunting via Antigravity.** If you've installed the Burp MCP server BApp extension (typical port `127.0.0.1:9876`) and wired it into Antigravity (`python3 scripts/setup_harness_mcp.py --burp --antigravity`), you can drive the loop conversationally:
 
 ```
 You:  cbh classified /api/users/42 as IDOR-prone. Send it to Burp Repeater
@@ -106,7 +106,7 @@ This mode is the most ergonomic — the LLM drives Burp via MCP while consulting
 | Triage + report drafting | ✓ | ✓ | ✓ |
 | Discipline-rule enforcement (OOB gate, marker discipline, body-diff) | manual | manual | ✓ (LLM can apply the rules) |
 
-**Operator default:** `--burp` mode if Burp Suite Pro is open; curl-only mode otherwise. Burp MCP mode for engagements where you want maximum LLM-driven workflow inside Claude Code.
+**Operator default:** `--burp` mode if Burp Suite Pro is open; curl-only mode otherwise. Burp MCP mode for engagements where you want maximum LLM-driven workflow inside Antigravity.
 
 ---
 
@@ -286,4 +286,4 @@ For senior pentesters: a productivity multiplier that does the boring orchestrat
 
 For junior researchers: a guardrail that prevents the top three N/A-submission classes (no real HTTP test, no concrete impact, finding on never-submit list).
 
-**Choice not dogma:** operators with no Burp run curl-only; operators with Burp Pro route via `--burp`; operators with Burp + MCP drive everything from a Claude Code conversation. All three are first-class supported.
+**Choice not dogma:** operators with no Burp run curl-only; operators with Burp Pro route via `--burp`; operators with Burp + MCP drive everything from an Antigravity conversation. All three are first-class supported.

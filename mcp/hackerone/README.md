@@ -22,26 +22,36 @@ HackerOne **Settings → API Token**.
 
 ## Connect it
 
-Installed as the Claude Code plugin, the server comes with it: it starts only while the plugin is enabled, runs
-from the plugin's installed copy, and takes the optional username and token as plugin options (the token is kept
-in secure storage):
+Installed as the Antigravity **`bughunter`** plugin, the server comes bundled automatically via `mcp_config.json`: it starts enabled immediately with all 4 keyless public tools ready (namespaced as `bughunter_hackerone`).
+
+To optionally enable the 3 logged-in tools without modifying plugin files, either export `HACKERONE_API_USERNAME` / `HACKERONE_API_TOKEN` in your shell environment, or save them (mode `0600`) in `~/.gemini/config/bughunter/hackerone.env` (or `${PLUGIN_DATA}/hackerone.env`):
 
 ```bash
-echo '{"hackerone_api_username":"<your username>","hackerone_api_token":"<your token>"}' | claude plugin configure claude-bughunter@elementalsouls --values-stdin
+mkdir -p ~/.gemini/config/bughunter
+cat > ~/.gemini/config/bughunter/hackerone.env <<'EOF'
+HACKERONE_API_USERNAME=<your username>
+HACKERONE_API_TOKEN=<your token>
+EOF
+chmod 600 ~/.gemini/config/bughunter/hackerone.env
 ```
 
-Without the plugin, register it by hand. Claude Code:
+Without the plugin, register it standalone in Antigravity CLI:
 
 ```bash
-claude mcp add --scope user hackerone -- python3 /path/to/Claude-BugHunter/mcp/hackerone/server.py
+agy mcp add hackerone -- python3 /path/to/antigravity-bughunter/mcp/hackerone/server.py
 ```
 
-With the logged-in tools:
+Or in `~/.gemini/config/mcp_config.json`:
 
-```bash
-claude mcp add --scope user hackerone \
-  -e HACKERONE_API_USERNAME=<your username> -e HACKERONE_API_TOKEN=<your token> \
-  -- python3 /path/to/Claude-BugHunter/mcp/hackerone/server.py
+```json
+{
+  "mcpServers": {
+    "hackerone": {
+      "command": "python3",
+      "args": ["/path/to/antigravity-bughunter/mcp/hackerone/server.py"]
+    }
+  }
+}
 ```
 
 On Windows give the full path to `python.exe`: `python3` there is often the Microsoft Store stub, which does not

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dashboard.py — local recon console for claude-osint.
+"""dashboard.py — local recon console for BugHunter OSINT.
 
 A zero-dependency (stdlib-only) localhost web UI that wraps the bundled
 recon helpers:
@@ -187,7 +187,7 @@ def _host_allowed(host_header, server_address):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "claude-osint-dashboard/1.0"
+    server_version = "bughunter-osint-dashboard/1.0"
 
     def _host_ok(self) -> bool:
         if _host_allowed(self.headers.get("Host"), self.server.server_address):
@@ -246,7 +246,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send_html(PAGE_HTML)
         elif self.path == "/api/health":
-            self._send_json({"ok": True, "service": "claude-osint-dashboard"})
+            self._send_json({"ok": True, "service": "bughunter-osint-dashboard"})
         elif self.path == "/font/display.woff2":
             self._send_static(os.path.join(SCRIPT_DIR, "assets", "archivo-black.woff2"), "font/woff2")
         else:
@@ -279,7 +279,7 @@ PAGE_HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>claude / osint · recon.live</title>
+<title>bughunter / osint · recon.live</title>
 <style>
   /* bundled display face (served locally by the dashboard — no CDN). Falls back
      to Arial Black / system if the route is unavailable (e.g. file:// use). */
@@ -610,7 +610,7 @@ PAGE_HTML = r"""<!DOCTYPE html>
       </svg>
     </div>
     <div class="wordmark">
-      <h1><span class="c">claude</span> <span class="slash">/</span> <span class="o">osint</span></h1>
+      <h1><span class="c">bughunter</span> <span class="slash">/</span> <span class="o">osint</span></h1>
       <div class="sub micro"><span class="dot">●</span> External Red-Team Recon · Bug-Bounty Arsenal</div>
       <button class="cta" id="runScanCta" type="button">▸ Run a scan</button>
     </div>
@@ -954,7 +954,7 @@ setInterval(() => {
 # --------------------------------------------------------------------------
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Local recon console for claude-osint.")
+    ap = argparse.ArgumentParser(description="Local recon console for BugHunter OSINT.")
     ap.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1).")
     ap.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765).")
     ap.add_argument("--open", action="store_true", help="Open a browser tab on startup.")
@@ -974,7 +974,7 @@ def main() -> int:
         return 2
 
     url = f"http://{args.host}:{args.port}"
-    print(f"==> claude-osint recon console: {url}")
+    print(f"==> bughunter-osint recon console: {url}")
     print("    Ctrl-C to stop.")
     if args.open:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()

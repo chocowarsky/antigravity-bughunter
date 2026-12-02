@@ -9,9 +9,9 @@ their 20% expert effort where the 80% automation points:
     surface (endpoint / parameter)  ->  attack class  ->  which hunt-* skill  ->  first curl
 
 Mappings are grounded in the skills actually installed (auto-detected: the bundle's own
-skills/ for repo/plugin installs, or ~/.claude/skills for the copy installer, overridable
-via $CBH_SKILLS_DIR); anything not present is filtered out so we never point at a skill
-that isn't there.
+skills/ for repo/plugin installs, `~/.gemini/config/plugins/bughunter/skills`,
+`~/.gemini/config/skills`, or `~/.claude/skills`, overridable via `$CBH_SKILLS_DIR`);
+anything not present is filtered out so we never point at a skill that isn't there.
 Active testing is curl-first; Burp MCP is optional (only where noted — OOB/blind/fuzzing).
 """
 import os
@@ -24,10 +24,12 @@ def _resolve_skills_dir():
 
     Resolution order:
       1. $CBH_SKILLS_DIR — explicit override (e.g. a non-standard plugin cache path).
-      2. skills/ shipped next to the engine — works for both a repo checkout and a
-         Claude Code plugin install (the whole bundle lives in the plugin cache, so
-         engine/ and skills/ stay siblings there too).
-      3. ~/.claude/skills — the target of the scripts/install.sh copy method.
+      2. skills/ shipped next to the engine — works for both a repo checkout and an
+         installed plugin (the whole bundle lives in the plugin dir, so engine/ and
+         skills/ stay siblings there too).
+      3. ~/.gemini/config/plugins/bughunter/skills — native Antigravity plugin install.
+      4. ~/.gemini/config/skills — Antigravity standalone skills directory.
+      5. ~/.claude/skills — legacy copy-installer fallback.
     """
     env = os.environ.get("CBH_SKILLS_DIR")
     if env:
@@ -37,7 +39,15 @@ def _resolve_skills_dir():
     )
     if os.path.isdir(bundled):
         return bundled
-    return os.path.expanduser("~/.claude/skills")
+    for candidate in (
+        "~/.gemini/config/plugins/bughunter/skills",
+        "~/.gemini/config/skills",
+        "~/.claude/skills",
+    ):
+        expanded = os.path.expanduser(candidate)
+        if os.path.isdir(expanded):
+            return expanded
+    return os.path.expanduser("~/.gemini/config/plugins/bughunter/skills")
 
 
 SKILLS_DIR = _resolve_skills_dir()

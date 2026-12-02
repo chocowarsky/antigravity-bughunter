@@ -40,6 +40,7 @@ SCRIPTS_DIR = os.path.join(REPO, "scripts")
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
 MAX_DESC = 1024
 MAX_BODY_LINES = 500
+MAX_BODY_BYTES = 24000
 
 # Grounding enforcement. Every skill must declare `sources:`; hunt-* skills (built
 # from disclosed reports) must also declare an integer `report_count:` (0 is fine
@@ -255,10 +256,13 @@ def lint_skill(skill_dir, denylist):
         (warnings if name in DESC_LIMIT_GRANDFATHERED else errors).append(msg)
     elif len(desc) < 40:
         warnings.append(f"{name}: description very short ({len(desc)} chars) — weak trigger surface")
-    # body length
+    # body length & Antigravity preloaded byte budget
     body_lines = len(body.splitlines())
     if body_lines > MAX_BODY_LINES:
         warnings.append(f"{name}: body {body_lines} lines > {MAX_BODY_LINES} guideline (use references/ subfolder)")
+    body_bytes = len(body.encode("utf-8"))
+    if body_bytes > MAX_BODY_BYTES:
+        errors.append(f"{name}: body {body_bytes} bytes > {MAX_BODY_BYTES} Antigravity limit (split into references/)")
 
     # grounding: every skill declares `sources:`; hunt-* also declares report_count,
     # unless the class is explicitly marked as having no citable disclosures.

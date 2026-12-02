@@ -1,6 +1,6 @@
 ---
 name: hunt-html-injection
-description: "Hunt HTML Injection — user-supplied input is rendered as raw HTML in the response without sanitisation, allowing an attacker to inject arbitrary HTML tags (but not necessarily JavaScript). Lower severity than XSS but enables phishing, UI manipulation, and credential harvesting via injected forms. Use when testing text-display surfaces (search results, profile fields, comments, error messages, feedback forms). For markup that executes JavaScript, escalate to hunt-xss."
+description: "Hunt raw HTML injection in search, comments, profile fields, and error messages for phishing, UI spoofing, or credential-harvesting forms. Escalate to hunt-xss when script execution is possible."
 sources: hackerone_public, public_research
 report_count: 6
 ---

@@ -1,6 +1,6 @@
 ---
 name: redteam-report-template
-description: Client-facing red-team deliverable format — codifies the Subject / Observations / Description / Impact / Recommendation / PoC structure used for external red-team engagements (not bug-bounty platform reports). Different audience, different tone, different cadence. Built from an authorized engagement deliverable where 14 findings were packaged into a 52KB MD + 2.2MB DOCX with 16 embedded screenshots. Use when the engagement is "external red team for an enterprise client" (not H1/Bugcrowd/Intigriti), when generating the final report, when the client has specified a custom report format, or when packaging findings into DOCX/PDF.
+description: "Client-facing external red-team deliverable format (Subject, Observations, Description, Impact, Recommendation, PoC) for enterprise Markdown and DOCX/PDF reports. Not for bug-bounty platforms."
 sources: authorized-engagement-deliverable, enterprise-redteam-report-conventions
 report_count: 1
 ---
@@ -171,7 +171,7 @@ brew install pandoc
 pandoc REPORT_FINAL.md \
   -o REPORT_FINAL.docx \
   --resource-path=engagement_log/poc \
-  --reference-doc=~/.claude/skills/redteam-report-template/templates/reference.docx \
+  --reference-doc=~/.gemini/config/plugins/bughunter/skills/redteam-report-template/templates/reference.docx \
   --toc \
   --toc-depth=2 \
   --highlight-style=tango
@@ -272,7 +272,7 @@ Each gives the client context about their real-world detection capability, which
 
 Maintain reusable boilerplate in:
 ```
-~/.claude/skills/redteam-report-template/templates/
+~/.gemini/config/plugins/bughunter/skills/redteam-report-template/templates/
     executive_summary.md      # Reusable exec summary skeleton
     methodology.md            # Standard methodology section
     cleanup_statement.md      # Standard cleanup language

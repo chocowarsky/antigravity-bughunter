@@ -49,13 +49,11 @@ _configure_utf8_stdio()
 
 
 def discover_burp():
-    """Return (command:str, args:list[str], env:dict) for the 'burp' MCP server from ~/.claude.json."""
-    if not os.path.isfile(CLAUDE_JSON):
-        return None
-    try:
-        data = json.load(open(CLAUDE_JSON, encoding="utf-8"))
-    except Exception:
-        return None
+    """Return (command:str, args:list[str], env:dict) for 'burp' MCP from AntiGravity/Claude configs or Burp jar."""
+    candidates = [
+        os.path.expanduser("~/.gemini/config/mcp_config.json"),
+        CLAUDE_JSON,
+    ]
     hits = []
 
     def walk(o):
@@ -70,11 +68,23 @@ def discover_burp():
             for x in o:
                 walk(x)
 
-    walk(data)
-    if not hits:
-        return None
-    d = hits[0]
-    return d.get("command"), list(d.get("args", [])), dict(d.get("env", {}) or {})
+    for cfg_path in candidates:
+        if not os.path.isfile(cfg_path):
+            continue
+        try:
+            with open(cfg_path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except Exception:
+            continue
+        walk(data)
+        if hits:
+            d = hits[0]
+            return d.get("command"), list(d.get("args", [])), dict(d.get("env", {}) or {})
+
+    jar_path = os.path.expanduser("~/.BurpSuite/mcp-proxy/mcp-proxy-all.jar")
+    if os.path.isfile(jar_path) and shutil.which("java"):
+        return "java", ["-jar", jar_path, "--sse-url", "http://127.0.0.1:9876"], {}
+    return None
 
 
 def hackerone_source():
@@ -223,8 +233,9 @@ def write_antigravity(cmd, args, env, dry, name="burp"):
         return
     os.makedirs(os.path.dirname(path), exist_ok=True)
     backup(path)
-    json.dump(cfg, open(path, "w", encoding="utf-8"), indent=2)
-    open(path, "a").write("\n")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, indent=2)
+        fh.write("\n")
     print(f"  ✓ AntiGravity {name} MCP written.")
 
 
@@ -275,7 +286,7 @@ def main():
             if found:
                 sources.append(("burp", found))
             else:
-                print("✗ Could not find a 'burp' MCP server in ~/.claude.json.")
+                print("✗ Could not find a 'burp' MCP server in ~/.gemini/config/mcp_config.json, ~/.claude.json, or ~/.BurpSuite/mcp-proxy/mcp-proxy-all.jar.")
                 print("  Pass it explicitly, e.g.:")
                 print("    --command java --arg -jar --arg ~/.BurpSuite/mcp-proxy/mcp-proxy-all.jar --arg --sse-url --arg http://127.0.0.1:9876")
                 if not want_hackerone:

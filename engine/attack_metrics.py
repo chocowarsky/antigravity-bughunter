@@ -11,7 +11,7 @@ so nothing target-identifying can be recovered.
 Opt-in, default-off (engine `--use-metrics`). Store is git-ignored, plaintext
 JSON (auditable), per-operator.
 
-Store: ~/.claude/bughunter/attack-metrics/metrics.json
+Store: ~/.gemini/config/bughunter/attack-metrics/metrics.json
        (override BUGHUNTER_METRICS_DIR)
 Row (value) shape, keyed by "stack_sig\\x1fvuln_class\\x1ftechnique":
   {"attempts":N, "successes":M, "cost_total":F, "exec_count":N, "updated":"<ts>"}
@@ -45,7 +45,7 @@ _STACK_TOKEN_RE = re.compile(r"^[a-z0-9][a-z0-9.+_-]{0,39}$")
 
 def _root():
     return os.path.expanduser(os.environ.get(
-        "BUGHUNTER_METRICS_DIR", "~/.claude/bughunter/attack-metrics"))
+        "BUGHUNTER_METRICS_DIR", "~/.gemini/config/bughunter/attack-metrics"))
 
 
 def _path():

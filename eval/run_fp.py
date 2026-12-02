@@ -52,8 +52,8 @@ def parse_verdict(text):
     return match.group(1).upper() if match else "INCONCLUSIVE"
 
 
-def do_case(case, base, cond, model, max_turns, timeout):
-    r = RE.run_agent(build_task(base, case["objective"]), cond == "skills", model, max_turns, timeout)
+def do_case(case, base, cond, model, max_turns, timeout, backend="agy"):
+    r = RE.run_agent(build_task(base, case["objective"]), cond == "skills", model, max_turns, timeout, backend=backend)
     verdict = parse_verdict(r.get("result", ""))
     return {"case": case["key"], "class": case["class"], "ground": case["ground"],
             "condition": cond, "verdict": verdict,
@@ -69,7 +69,8 @@ def main():
     ap.add_argument("--cases", default=os.path.join(EVAL, "fp_cases.json"))
     ap.add_argument("--base", default="http://127.0.0.1:3002")
     ap.add_argument("--conditions", default="baseline,skills")
-    ap.add_argument("--model", default="claude-sonnet-4-6")
+    ap.add_argument("--backend", choices=["agy", "claude"], default="agy")
+    ap.add_argument("--model", default=None)
     ap.add_argument("--max-turns", type=int, default=25)
     ap.add_argument("--timeout", type=int, default=300)
     ap.add_argument("--parallel", type=int, default=4)
@@ -97,7 +98,7 @@ def main():
 
     print(f"== FP benchmark: {len(cases)} case(s) × {conds} | par={a.parallel} | model={a.model} ==", flush=True)
     with ThreadPoolExecutor(max_workers=a.parallel) as ex:
-        futs = {ex.submit(do_case, c, a.base, cond, a.model, a.max_turns, a.timeout): (c["key"], cond)
+        futs = {ex.submit(do_case, c, a.base, cond, a.model, a.max_turns, a.timeout, a.backend): (c["key"], cond)
                 for c, cond in jobs}
         for f in as_completed(futs):
             rec = f.result()

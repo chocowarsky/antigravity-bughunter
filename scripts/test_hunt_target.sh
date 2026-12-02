@@ -23,8 +23,14 @@ fi
 
 # a clean name still works
 hunt "acme.example_1" >/dev/null 2>&1
-if [ ! -d "$HUNT_BASE/acme.example_1/findings" ]; then
-  echo "FAIL: clean target 'acme.example_1' did not scaffold"; fail=1
+if [ ! -d "$HUNT_BASE/acme.example_1/findings" ] || [ ! -f "$HUNT_BASE/acme.example_1/AGENTS.md" ]; then
+  echo "FAIL: clean target 'acme.example_1' did not scaffold AGENTS.md/findings"; fail=1
+fi
+
+# direct CLI execution works as well as sourcing
+bash "$(dirname "$0")/hunt.sh" "acme.direct_2" >/dev/null 2>&1
+if [ ! -d "$HUNT_BASE/acme.direct_2/findings" ] || [ ! -f "$HUNT_BASE/acme.direct_2/AGENTS.md" ]; then
+  echo "FAIL: direct execution did not scaffold AGENTS.md/findings"; fail=1
 fi
 
 if [ "$fail" -eq 0 ]; then echo "PASS: hunt target-name validation (#252)"; fi

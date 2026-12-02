@@ -12,7 +12,7 @@ in-scope hosts, and no hunt agent is ever dispatched at an out-of-scope target.
 State is persisted after every step, so a run is auditable and resumable.
 
   python3 engine/engine.py --scope engine/engagement.example.json --mock        # dry-run the flow (no agents)
-  python3 engine/engine.py --scope my-engagement.json --max-hunts 8             # live (needs Burp + claude budget)
+  python3 engine/engine.py --scope my-engagement.json --max-hunts 8             # live (needs Burp + agy/claude budget)
   python3 engine/engine.py --scope my-engagement.json --phases hunt,validate,report   # resume later phases
 """
 import argparse
@@ -54,7 +54,7 @@ DEFAULT_PHASES = ["recon", "rank", "map"]
 class Engine:
     def __init__(self, scope_path, base, model, max_hunts, max_turns, timeout, mock=False,
                  allow_intrusive=False, parallel=3, expand=False, use_memory=False,
-                 use_metrics=False):
+                 use_metrics=False, backend="agy", agent_name=None):
         self.scope = Scope.load(scope_path)
         state_base = os.path.join(base, ".mock") if mock else base
         self.eng = Engagement(state_base, self.scope.name)
@@ -65,6 +65,8 @@ class Engine:
         self.parallel = max(1, parallel)
         self.use_memory = use_memory and not mock
         self.use_metrics = use_metrics and not mock
+        self.backend = backend
+        self.agent_name = agent_name
         self.eng.log(f"engine start | scope={self.scope.name} in={self.scope.in_scope} "
                      f"out={self.scope.out_of_scope} seeds={self.scope.seeds} mock={mock} "
                      f"intrusive={'ALLOWED' if allow_intrusive else 'READ-ONLY (default)'}")
@@ -303,7 +305,7 @@ class Engine:
         self.eng.log(f"hunt: testing {len(todo)} item(s), {self.parallel} at a time")
         for it, f in self._run_parallel(self._hunt_agent, todo):
             if f and f.get("rate_limited"):
-                self.eng.log("hunt: ⚠ claude usage limit hit — remaining results may be partial")
+                self.eng.log("hunt: ⚠ agent usage/quota limit hit — remaining results may be partial")
             if (not f) or f.get("errored"):
                 # Not actually tested (agent hard error / worker exception): do NOT mark
                 # tested, so the item stays on the worklist and is retried on the next run.
@@ -353,7 +355,9 @@ class Engine:
                 f'{{"vulnerable":true|false,"severity":"low|medium|high|critical","evidence":"<what proves it>",'
                 f'"request":"<the winning request>","hosts_contacted":["every host you sent a request to"],'
                 f'"proof_note":"<empty, or why proof was limited by scope/read-only>"}}.')
-        r = A.run_agent(task, model=self.model, max_turns=self.max_turns, timeout=self.timeout)
+        r = A.run_agent(task, model=self.model, max_turns=self.max_turns, timeout=self.timeout,
+                        backend=getattr(self, "backend", "agy"),
+                        agent_name=getattr(self, "agent_name", None))
         if r.get("error"):
             self.eng.log(f"hunt agent error ({it['url']}): {r['error']}")
             # Hard error (timeout / rate-limit / parse / missing CLI): the item was NOT
@@ -425,7 +429,9 @@ class Engine:
                 f"the severity. Is it a REAL, exploitable vulnerability or a false positive? "
                 f"End with a fenced ```json``` object: "
                 f'{{"real":true|false,"severity":"low|medium|high|critical","reason":"<why, incl. any scope/intrusive caveat>"}}.')
-        r = A.run_agent(task, model=self.model, max_turns=self.max_turns, timeout=self.timeout)
+        r = A.run_agent(task, model=self.model, max_turns=self.max_turns, timeout=self.timeout,
+                        backend=getattr(self, "backend", "agy"),
+                        agent_name=getattr(self, "agent_name", None))
         if r.get("error"):
             self.eng.log(f"validate agent error: {r['error']}")
             return {"real": False, "reason": f"verify error: {r['error']}", "errored": True}
@@ -535,7 +541,12 @@ def main():
                     help="explicit phase list; default is recon,rank,map (add --hunt to test)")
     ap.add_argument("--hunt", action="store_true",
                     help="OPT-IN: after mapping, auto-test with agents (recon,rank,map,hunt,validate,report)")
-    ap.add_argument("--model", default="claude-sonnet-4-6")
+    ap.add_argument("--backend", choices=["agy", "claude"], default="agy",
+                    help="headless agent CLI backend (default: agy)")
+    ap.add_argument("--agent", default=None,
+                    help="optional custom agent name for agy --agent (e.g. hunt-worker)")
+    ap.add_argument("--model", default=None,
+                    help="model slug (see `agy models`); default uses the CLI's configured model")
     ap.add_argument("--max-hunts", type=int, default=10)
     ap.add_argument("--max-turns", type=int, default=40)
     ap.add_argument("--timeout", type=int, default=600)
@@ -566,7 +577,8 @@ def main():
     else:
         phases = DEFAULT_PHASES                   # default: recon -> rank -> map, then STOP for the operator
     eng = Engine(a.scope, a.base, a.model, a.max_hunts, a.max_turns, a.timeout, a.mock,
-                 a.allow_intrusive, a.parallel, a.expand, a.use_memory, a.use_metrics)
+                 a.allow_intrusive, a.parallel, a.expand, a.use_memory, a.use_metrics,
+                 backend=a.backend, agent_name=a.agent)
     eng.run(phases)
     print("\n" + json.dumps(eng.eng.summary(), indent=2))
     print("engagement dir:", eng.eng.dir)

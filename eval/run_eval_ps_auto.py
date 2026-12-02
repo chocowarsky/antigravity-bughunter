@@ -89,7 +89,7 @@ def launch_lab(page, ctx, slug):
             return None
 
 
-def run_one(lab, url, conditions, model, max_turns, timeout):
+def run_one(lab, url, conditions, model, max_turns, timeout, backend="agy"):
     """Baseline-first; skills only if still unsolved. Returns list of records."""
     recs = []
     base_task = RE.build_task(lab["objective"], url, TARGET_DESC)
@@ -106,7 +106,7 @@ def run_one(lab, url, conditions, model, max_turns, timeout):
         if pre:
             print(f"    {cond}: already solved before run — skip"); continue
         print(f"    {cond}: running agent...", flush=True)
-        r = RE.run_agent(base_task, cond == "skills", model, max_turns, timeout)
+        r = RE.run_agent(base_task, cond == "skills", model, max_turns, timeout, backend=backend)
         time.sleep(3)
         post, post_ok = ps_solved(url)
         solved = post if post_ok else None
@@ -123,7 +123,8 @@ def main():
     ap.add_argument("--labs", default=os.path.join(EVAL, "ps_labs.json"))
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--conditions", default="baseline,skills")
-    ap.add_argument("--model", default="claude-sonnet-4-6")
+    ap.add_argument("--backend", choices=["agy", "claude"], default="agy")
+    ap.add_argument("--model", default=None)
     ap.add_argument("--max-turns", type=int, default=55)
     ap.add_argument("--timeout", type=int, default=600)
     ap.add_argument("--out", default=os.path.join(EVAL, "results", "ps_auto.jsonl"))
@@ -153,7 +154,7 @@ def main():
             if not url:
                 print("  launch FAILED — skip"); continue
             print(f"  instance: {url}")
-            for rec in run_one(lab, url, conditions, a.model, a.max_turns, a.timeout):
+            for rec in run_one(lab, url, conditions, a.model, a.max_turns, a.timeout, backend=a.backend):
                 full = {"ts": datetime.now(timezone.utc).isoformat(), "lab": lab["key"],
                         "class": lab.get("class"), "instance": url, **rec}
                 rows.append(full)

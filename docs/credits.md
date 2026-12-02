@@ -1,20 +1,20 @@
 # Credits
 
-Claude-BugHunter is **the author's bug-hunting stack**, with a vendored foundation layer from upstream community work. Full attribution below.
+`antigravity-bughunter` (`bughunter`) is the Antigravity-native port of **[Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter)** by **Sachin Sharma** ([ElementalSoul](https://github.com/elementalsouls)), preserving the upstream dual license and vendored community work. Full attribution below.
 
 ---
 
 ## What this repo redistributes
 
-This is a **bundle**: skills and commands are vendored directly into `skills/` and `commands/` so install is a single step. Vendored content retains its original license; the original work in this repo (the majority — see breakdown below) is MIT-licensed by the author.
+This is a **bundle**: skills (including command workflows under `skills/`) are packaged directly into `bughunter` (`~/.gemini/config/plugins/bughunter/`) so install is a single step. Upstream and vendored content retain their original licenses (`MIT` for code, `CC BY 4.0` for methodology/content).
 
 | Category | Count | Source |
 |---|---|---|
-| **Original / personally-curated skills** | 56 | This repo |
-| Community-contributed skills (v3) | 20 | community PRs (e.g. #7) |
-| Vendored foundation skills | 8 | shuvonsec/claude-bug-bounty (MIT) |
-| Vendored slash commands | 12 | shuvonsec/claude-bug-bounty (MIT) |
-| **Total** | 85 skills + 16 commands | |
+| **Original / personally-curated core skills** | 57 | Sachin Sharma (`elementalsouls/Claude-BugHunter`) |
+| Community-contributed core skills (v3) | 20 | community PRs (e.g. #7) |
+| Vendored foundation core skills | 8 | shuvonsec/claude-bug-bounty (MIT) |
+| Command workflows (native skills) | 15 | Ported from upstream `commands/` (`/web3-audit` merged into `skills/web3-audit/`) |
+| **Total** | 100 skills + 16 commands | |
 
 ---
 
@@ -78,9 +78,9 @@ Built from authorized red-team engagements (enterprise targets including on-prem
 
 ### Tooling and docs
 
-- **`hunt <target>` command** — Engagement-folder scaffolding: creates `~/Targets/<name>/` with `CLAUDE.md`, `scope.md`, `findings/`, `evidence/`, `submissions.txt`, `notes.md`, and a sensible `.gitignore` for engagement artifacts. Ships as `scripts/hunt.sh` (bash) and `scripts/hunt.ps1` (PowerShell).
-- **Bundle packaging** — Single-step installer that copies all 85 skills, 16 commands, and the hunt scaffold into `~/.claude/`: `scripts/install.sh` (macOS/Linux) and `scripts/install.ps1` (Windows/PowerShell).
-- **Autopilot ledger (`engine/memory.py`) + the `/remember`, `/memory-gc`, `/pickup` commands** — Original design and implementation (cross-engagement capture + skip-decision for the engine hunt loop). Not derived from any external memory implementation.
+- **`hunt <target>` command** — Engagement-folder scaffolding: creates `~/Targets/<name>/` with `AGENTS.md`, `scope.md`, `findings/`, `evidence/`, `submissions.txt`, `notes.md`, and a sensible `.gitignore` for engagement artifacts. Ships as `scripts/hunt.sh` (bash, symlinked to `~/.local/bin/hunt`) and `scripts/hunt.ps1` (PowerShell).
+- **Bundle packaging & Antigravity port** — Single-step installer that installs the native Antigravity plugin (`plugin.json`, `agents/`, `rules/`, `mcp_config.json`, 100 skills, HackerOne MCP) + `cbh` + `hunt` CLI: `scripts/install.sh` (macOS/Linux) and `scripts/install.ps1` (Windows/PowerShell).
+- **Autopilot ledger (`engine/memory.py`) + the `/remember`, `/memory-gc`, `/pickup` workflows** — Original upstream design and implementation (cross-engagement capture + skip-decision for the engine hunt loop, ported to `agy -p` and `~/.gemini/config/bughunter/memory/`).
 - **`assets/banner-v2.svg`** — Hand-coded SVG banner.
 - **Documentation** — `README.md`, `INSTALL.md`, `USAGE.md`, `CONTRIBUTING.md`, `docs/architecture.md`, this credits file.
 

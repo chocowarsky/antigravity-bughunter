@@ -1,6 +1,6 @@
 ---
 name: hunt-ldap
-description: "Hunt LDAP Injection and XPath Injection — authentication bypass, blind char-by-char attribute exfiltration, AD user/group enumeration, XML-store XPath bypass. Covers the LDAP special-character set (* ( ) \\ NUL /), search-filter-context vs DN-injection, parenthesis-balancing, AND/OR filter logic, and {SSHA}/{CRYPT} userPassword exfil on non-AD directories. Use when target uses LDAP/AD authentication, corporate SSO with a directory backend, an address-book/people-search API, or XML-based data stores queried with XPath."
+description: "Hunt LDAP and XPath injection in auth, directory, and people-search APIs: special characters (* ( ) \ NUL /), search-filter vs DN injection, blind char-by-char attribute extraction, and XML-store XPath bypass."
 sources: hackerone_public, owasp, portswigger
 report_count: 0
 ---

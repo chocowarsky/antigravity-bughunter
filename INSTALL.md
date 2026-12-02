@@ -1,19 +1,19 @@
 # Installation Guide
 
-Step-by-step setup for the Claude-BugHunter skill bundle.
+Step-by-step setup for `antigravity-bughunter` (`bughunter` native Antigravity plugin + CLI toolchain).
 
 ## Prerequisites
 
-- **Claude Code** — install from https://claude.ai/download
-- **macOS, Linux, or Windows** — macOS/Linux use the bash installers; Windows uses the native PowerShell installers
-- **Python 3.9+** — for the `cbh` CLI runner
+- **Antigravity (`agy`)** — install Antigravity + `agy` CLI
+- **macOS, Linux, or Windows** — macOS/Linux use bash (`scripts/install.sh`); Windows uses native PowerShell (`scripts/install.ps1`)
+- **Python 3.9+** and **`uv`** (or `pip`) — for the `cbh` CLI runner
+- **Go 1.23+** *(optional)* — to build ProjectDiscovery / passive recon binaries (`subfinder`, `dnsx`, `httpx`, `katana`, `nuclei`, `gau`, `waybackurls`, `anew`, `assetfinder`, `gf`, `subzy`)
 
 ### Optional (recommended but not required)
 
 - **Burp Suite** Professional or Community — https://portswigger.net/burp. `cbh --burp` routes traffic through Burp's proxy. Without Burp, the CLI runs in curl-only mode and everything still works.
-- **Burp MCP Server** (BApp Store extension) — adds conversational hunting via Claude Code. Optional layer on top of Burp Pro. Skip if you don't have Burp.
-- **`subfinder`** (ProjectDiscovery) — improves passive subdomain enum. Without it, `cbh recon` falls back to crt.sh alone.
-- **Java** — required for Burp MCP if you install it.
+- **Burp MCP Server** (BApp Store extension) — adds conversational hunting via Antigravity (`~/.gemini/config/mcp_config.json`). Skip if you don't have Burp Pro.
+- **HackerOne API credentials** *(optional)* — public disclosed-report search and scope lookup work keyless. To access private programs and your own reports, save `HACKERONE_API_USERNAME` and `HACKERONE_API_TOKEN` in `~/.gemini/config/bughunter/hackerone.env` (see [`mcp/hackerone/README.md`](mcp/hackerone/README.md)).
 
 ### Choose your operating mode
 
@@ -36,8 +36,8 @@ New-Item -ItemType Directory -Force -Path "$HOME\security-research"
 cd "$HOME\security-research"
 
 # both
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/chocowarsky/antigravity-bughunter.git
+cd antigravity-bughunter
 ```
 
 ## Step 2 — Run the installer
@@ -50,34 +50,22 @@ bash scripts/install.sh
 pwsh ./scripts/install.ps1
 ```
 
-> The repo ships a `.gitattributes` that forces LF line endings on shell and
-> PowerShell scripts, so a **fresh clone installs cleanly** on every platform. If you
-> have an **existing** checkout that already picked up CRLF (cloned before this
-> `.gitattributes`), a CRLF-corrupted script aborts with a `syntax error` before it
-> can run and cannot fix itself. The safe fix is to **clone into a new directory** and
-> keep the old checkout until you've backed up or migrated any local changes. Avoid
-> `git add --renormalize . && git checkout .` as a repair here: `git checkout .`
-> discards uncommitted working-tree changes, and `--renormalize` stages every tracked
-> file — only use it on a clean working tree you've committed or stashed first.
+> The repo ships a `.gitattributes` that forces LF line endings on shell scripts and CRLF on PowerShell scripts where configured, so a **fresh clone installs cleanly** on every platform.
 
-This copies:
-- All 85 skills → `~/.claude/skills/` (macOS/Linux) or `%USERPROFILE%\.claude\skills\` (Windows)
-- All 16 slash commands → `~/.claude/commands/`
-- The `hunt` scaffolder → `~/.claude/scripts/hunt.sh` (sourced from your `.zshrc`/`.bashrc`) on macOS/Linux, or `~\.claude\scripts\hunt.ps1` (dot-sourced from your PowerShell `$PROFILE`) on Windows
+This installs natively into Antigravity:
+- Native plugin (`~/.gemini/config/plugins/bughunter/`) containing all 100 skills → (85 core domain skills + 15 workflow command skills, covering all 16 slash commands), 3 native agents (`bughunter`, `hunt-worker`, `triage-validator`), `rules/bughunter-safety.md`, and the bundled HackerOne MCP server (`mcp/hackerone/server.py`)
+- The `cbh` CLI via `uv tool install --force --editable . --with requests` (`~/.local/bin/cbh`)
+- The `hunt` engagement scaffolder → `~/.local/bin/hunt` (macOS/Linux symlink to `scripts/hunt.sh`) or `~\.gemini\config\bughunter\scripts\hunt.ps1` (dot-sourced from PowerShell `$PROFILE` on Windows), creating per-target folders with `AGENTS.md`
 
-Existing skills with the same name are backed up to `~/.claude/install-backups/<timestamp>/` — **outside** the skills/commands directories, so backups never load as duplicate skills. Re-runs are non-destructive.
-
-### Run on other harnesses (OpenCode · Codex · Hermes · Google AntiGravity)
-
-The skills are plain Agent Skills, so they also run outside Claude Code:
+### Run on other harnesses (Claude Code · OpenCode · Codex · Hermes)
 
 ```bash
 # macOS / Linux
-./scripts/install.sh --all          # also installs to ~/.agents/skills (Codex/OpenCode), ~/.hermes/skills (Hermes), and ~/.gemini/config/skills (AntiGravity)
-./scripts/install.sh --agents       # just Codex + OpenCode
-./scripts/install.sh --hermes       # just Hermes
-./scripts/install.sh --antigravity  # just Google AntiGravity
-./scripts/install.sh --agents --burp-mcp   # also wire your Burp MCP into those harnesses
+./scripts/install.sh --all          # native Antigravity plugin + flat copies to ~/.claude/skills, ~/.agents/skills, ~/.hermes/skills where present
+./scripts/install.sh --claude       # also copy into ~/.claude/skills/ + hunt.sh
+./scripts/install.sh --agents       # also copy to ~/.agents/skills (Codex + OpenCode)
+./scripts/install.sh --hermes       # also copy to ~/.hermes/skills (Hermes)
+./scripts/install.sh --all --burp-mcp   # also wire your Burp MCP into detected harnesses
 ```
 
 ```powershell
@@ -100,25 +88,15 @@ In Burp Suite:
 2. Confirm the **Output** tab shows: `Started MCP server on 127.0.0.1:9876`
 3. Note the path it extracted the proxy JAR to (typically `~/.BurpSuite/mcp-proxy/mcp-proxy-all.jar`)
 
-In your terminal:
+Wire Burp MCP into Antigravity (`~/.gemini/config/mcp_config.json`):
 
 ```bash
-# macOS / Linux
-claude mcp add burp -s user -- java -jar ~/.BurpSuite/mcp-proxy/mcp-proxy-all.jar
+python3 scripts/setup_harness_mcp.py --burp --antigravity \
+  --command java --arg -jar --arg ~/.BurpSuite/mcp-proxy/mcp-proxy-all.jar \
+  --arg --sse-url --arg http://127.0.0.1:9876
 ```
 
-```powershell
-# Windows (PowerShell)
-claude mcp add burp -s user -- java -jar "$HOME\.BurpSuite\mcp-proxy\mcp-proxy-all.jar"
-```
-
-Verify in a fresh `claude` session:
-
-```
-/mcp
-```
-
-You should see `burp · ✓ connected`.
+If using Claude Code alongside Antigravity: `claude mcp add burp -s user -- java -jar ~/.BurpSuite/mcp-proxy/mcp-proxy-all.jar`.
 
 ## Step 4 — (Optional) Refresh vendored skills from upstream
 
@@ -182,19 +160,21 @@ Other H1 programs with high disclosed-report counts: `gitlab`, `hackerone`, `mai
 
 ## Step 6 — Smoke-test
 
-Open a fresh `claude` session in any folder:
+Verify the Antigravity plugin and CLIs:
 
 ```bash
-claude
+agy plugin validate --strict ~/.gemini/config/plugins/bughunter
+agy plugin list
+cbh --help
 ```
 
-Try a hunt-class trigger test:
+Try a hunt-class trigger test in Antigravity:
 
 ```
 I have a reflected user input that's rendered into the page HTML — testing for XSS. What payloads should I try?
 ```
 
-Expected: Claude triggers `hunt-xss` and walks you through detection patterns + payloads.
+Expected: Antigravity loads `hunt-xss` and walks you through detection patterns + payloads.
 
 Try the validation flow:
 
@@ -202,7 +182,7 @@ Try the validation flow:
 /triage
 ```
 
-Then describe a hypothetical finding. Expected: Claude runs the 7-Question Gate.
+Then describe a hypothetical finding. Expected: Antigravity runs the 7-Question Gate.
 
 Try the engagement scaffold:
 
@@ -211,7 +191,7 @@ hunt acme-test
 ls ~/Targets/acme-test/
 ```
 
-Expected: a complete folder with `CLAUDE.md`, `scope.md`, `findings/`, `evidence/`, `submissions.txt`, `notes.md`, `.gitignore`.
+Expected: a complete folder with `AGENTS.md`, `scope.md`, `findings/`, `evidence/`, `submissions.txt`, `notes.md`, `.gitignore`.
 
 If all three smoke tests pass, you're set up.
 
@@ -242,27 +222,12 @@ Then go find a real program and put it to work. See [USAGE.md](USAGE.md) for the
 
 ## Uninstall
 
-The installer writes a manifest of exactly what it placed (under
-`~/.claude/.skill-manifests/claude-bughunter.txt`). Remove that footprint — and
-**only** that footprint — with:
-
 ```bash
-# macOS / Linux
-bash scripts/install.sh --uninstall
+# Uninstall Antigravity native plugin directly:
+agy plugin uninstall bughunter
 
-# Windows (PowerShell)
-pwsh ./scripts/install.ps1 -Uninstall
+# Or clean plugin, ~/.local/bin/hunt symlink, and any legacy harness manifest:
+bash scripts/install.sh --uninstall
 ```
 
-This removes the bundle's skills, slash commands, the `hunt.sh`/`hunt.ps1` script, and its
-shell-rc source line. Extra harness copies are removed only when the installer
-recorded that it installed to the harness. If you installed extra harness copies
-with an older installer, remove those copies manually. Skills you also installed from the **sister bundle**
-[Claude-OSINT](https://github.com/elementalsouls/Claude-OSINT) — `offensive-osint`
-and `osint-methodology` — are **kept** if Claude-OSINT's manifest still claims them,
-so uninstalling one bundle never breaks the other. (Install backups under
-`~/.claude/install-backups/` are left in place; delete them manually if you want.)
-
-If you installed via the **plugin** instead of the script: `/plugin uninstall claude-bughunter@elementalsouls`.
-
-Burp MCP, if you wired it, is removed separately: `claude mcp remove burp`.
+On Windows: `pwsh ./scripts/install.ps1 -Uninstall`.

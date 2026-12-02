@@ -68,11 +68,13 @@ Highlights:
 ## Loading
 
 ```bash
-# Local Claude Code install
-cp SKILL.md ~/.claude/skills/offensive-osint/SKILL.md
-cp scripts/secret_scan.py ~/.claude/skills/offensive-osint/scripts/secret_scan.py
+# Local Antigravity install (standalone skill)
+mkdir -p ~/.gemini/config/skills/offensive-osint/scripts
+cp SKILL.md ~/.gemini/config/skills/offensive-osint/SKILL.md
+cp scripts/secret_scan.py ~/.gemini/config/skills/offensive-osint/scripts/secret_scan.py
 
-# Or attach to a Claude.ai project / Claude API system prompt
+# Or install the full BugHunter plugin:
+# agy plugin install https://github.com/chocowarsky/antigravity-bughunter
 ```
 
 The full content lives in this `SKILL.md` (or in `docs/full-skills/offensive-osint.SKILL.full.md` if this file is the structured-outline variant).

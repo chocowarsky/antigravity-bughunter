@@ -1,6 +1,6 @@
 ---
 name: hunt-dispatch
-description: Skill-set loader for /hunt orchestrator. Fingerprints the target, picks the right platform attack skills, and loads the Red Team or WAPT skill set. Use when /hunt has just received a mode answer (redteam or wapt + blackbox|greybox) and needs to load the appropriate skills and print the taxonomy. Not for direct user invocation.
+description: "Skill-set loader for /hunt: fingerprints target banners/HTML, selects Red Team vs WAPT and platform skills, enforces subagent scope inheritance, and prints the skill taxonomy. Internal /hunt router."
 sources: community
 report_count: 0
 ---
@@ -177,7 +177,7 @@ highest-tier 8 and drop the rest; print the dropped ones under
 
 ## step 2 — load skill set
 
-invoke each skill in order via the Skill tool.
+read each relevant skill's `SKILL.md` via `read_file` (and linked `references/` on demand). When delegating parallel hunting to subagents, invoke `hunt-worker` via `invoke_subagent` (and `triage-validator` for adversarial verification).
 
 ### mode=redteam
 

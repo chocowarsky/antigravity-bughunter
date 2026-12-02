@@ -1,6 +1,6 @@
 ---
 name: hunt-ntlm-info
-description: "Hunt NTLM/Negotiate information disclosure on internet-reachable IIS/SharePoint/Exchange. Anonymous NTLM Type-2 challenge capture leaks NetBIOS domain, internal DNS forest, computer name, AD timestamp via AV_PAIRS structure. Default Windows-installer hostnames (WIN-XXXXXXXXXXX pattern) signal lazy provisioning. Use when target advertises `WWW-Authenticate: NTLM` or `Negotiate` headers anonymously."
+description: "Hunt anonymous NTLM/Negotiate Type-2 challenge disclosure on IIS, SharePoint, and Exchange leaking NetBIOS domains, internal DNS forests, AD timestamps, and default Windows hostnames via AV_PAIRS."
 sources: github, authorized-engagement
 curation: uncited
 ---
@@ -69,7 +69,7 @@ WWW-Authenticate: Negotiate, NTLM
 
 3. **Use a keep-alive raw socket, not Python requests / curl one-shot.** Most HTTP libraries close the connection between the Type-1 send and Type-2 reception. Use one of:
    - Burp Repeater with `Connection: keep-alive` set explicitly
-   - Burp `mcp__burp__send_http1_request` (handles keep-alive natively)
+   - Burp MCP (`send_http1_request` via `call_mcp_tool` when Burp MCP is configured; handles keep-alive natively)
    - Python raw `socket` + `ssl.wrap_socket` (see Payload section)
 
 4. **Parse the Type-2 challenge from the `WWW-Authenticate: NTLM <base64>` response header.** Base64-decode the value. The structure is NTLMSSP per MS-NLMP:

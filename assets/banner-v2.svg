@@ -72,7 +72,7 @@
 
   <!-- title lockup -->
   <g class="sans" font-weight="800">
-    <text x="290" y="262" font-size="116" letter-spacing="-2" class="white" textLength="380" lengthAdjust="spacingAndGlyphs">claude</text>
+    <text x="290" y="262" font-size="116" letter-spacing="-2" class="white" textLength="380" lengthAdjust="spacingAndGlyphs">agy</text>
     <text x="716" y="262" font-size="116" font-weight="300" class="dim">/</text>
     <text x="782" y="262" font-size="116" letter-spacing="-2" class="red" filter="url(#glow)" textLength="580" lengthAdjust="spacingAndGlyphs">bughunter</text>
   </g>
@@ -82,9 +82,9 @@
   <g class="mono" font-size="14" font-weight="700" letter-spacing="2.4">
     <text x="290" y="336" class="white"><tspan class="red">+ </tspan>BUG HUNTING ARSENAL</text>
     <text x="660" y="336" class="white"><tspan class="red">+ </tspan>RED TEAM PIPELINE</text>
-    <text x="1000" y="336" class="white"><tspan class="red">+ </tspan>CROSS-HARNESS AGENT SKILLS</text>
+    <text x="1000" y="336" class="white"><tspan class="red">+ </tspan>ANTIGRAVITY NATIVE PLUGIN</text>
   </g>
-  <text x="290" y="384" class="mono muted" font-size="19" letter-spacing="0.2">85 Agent Skills for bug hunting and external red-team work - Claude Code, OpenCode, Codex CLI, and Hermes Agent.</text>
+  <text x="290" y="384" class="mono muted" font-size="19" letter-spacing="0.2">100 Agent Skills for bug hunting and external red-team work - Antigravity, Claude Code, OpenCode, Codex CLI, and Hermes Agent.</text>
 
   <!-- spec card -->
   <g class="mono">
@@ -136,7 +136,7 @@
     <line x1="0" y1="0" x2="1760" y2="0" stroke="#2a2c3a"/>
     <line x1="842" y1="0" x2="918" y2="0" stroke="#ff2d4f" stroke-width="3"/>
     <g class="sans" font-weight="800" text-anchor="middle">
-      <text x="147" y="66" font-size="52" class="red">85</text>
+      <text x="147" y="66" font-size="52" class="red">100</text>
       <text x="440" y="66" font-size="52" class="red">16</text>
       <text x="733" y="66" font-size="52" class="red">58</text>
       <text x="1027" y="66" font-size="52" class="red">681</text>
@@ -159,11 +159,11 @@
     <circle cx="24" cy="19" r="4" fill="#b81e37"/>
     <circle cx="40" cy="19" r="4" fill="#5f6070"/>
     <circle cx="56" cy="19" r="4" fill="#5f6070"/>
-    <text x="84" y="23" font-size="11" letter-spacing="1.6" class="dim">agent skills session - ~/.claude/skills + ~/.agents/skills + ~/.hermes/skills + ~/.gemini/config/skills</text>
+    <text x="84" y="23" font-size="11" letter-spacing="1.6" class="dim">antigravity plugin - ~/.gemini/config/plugins/bughunter + ~/.claude/skills + ~/.agents/skills + ~/.hermes/skills</text>
     <line x1="0" y1="34" x2="1760" y2="34" stroke="#202230"/>
     <text x="24" y="58" font-size="13" font-weight="800" class="red">&gt;</text>
     <text x="48" y="58" font-size="13" class="white">bash scripts/install.sh --all --burp-mcp</text>
-    <text x="462" y="58" font-size="12" class="dim"># 85 skills across Claude Code, OpenCode, Codex CLI, Hermes Agent, Google AntiGravity</text>
+    <text x="462" y="58" font-size="12" class="dim"># 100 skills across Antigravity, Claude Code, OpenCode, Codex CLI, Hermes Agent</text>
     <text x="1736" y="58" font-size="12" text-anchor="end" class="red" font-weight="800">SHIP WITH DISCIPLINE</text>
   </g>
 </svg>

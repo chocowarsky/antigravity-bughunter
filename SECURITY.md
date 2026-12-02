@@ -50,7 +50,7 @@ If you reach domain-admin-class objectives during an engagement, the bundle's ex
 
 ## Verifying what you install (supply-chain trust)
 
-You are installing 85 `SKILL.md` files plus shell and Python helpers into your AI agent's context. Agent Skills are third-party code — treat them like any dependency you run. Independent research (Snyk "ToxicSkills", 2026) found prompt injection in a meaningful fraction of public skills, so verification matters.
+You are installing 100 `SKILL.md` files (85 core domain skills + 15 workflow command skills), 3 agent definitions, 1 workspace safety rule, a local stdio HackerOne MCP server (`mcp/hackerone/server.py`), and shell/Python helpers into your Antigravity plugin environment. Agent Skills are third-party code — treat them like any dependency you run. Independent research (Snyk "ToxicSkills", 2026) found prompt injection in a meaningful fraction of public skills, so verification matters.
 
 **What we do on our side:**
 

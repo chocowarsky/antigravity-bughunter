@@ -9,17 +9,17 @@ import agent
 
 
 class BurpConfigTests(unittest.TestCase):
-    def command(self, path):
-        completed = subprocess.CompletedProcess(["claude"], 0, stdout='{"result":"done"}')
+    def command(self, path, backend="claude"):
+        completed = subprocess.CompletedProcess([backend], 0, stdout='{"result":"done"}')
         with patch.object(agent, "MCP_CONFIG", str(path)), patch.object(
             agent.subprocess, "run", return_value=completed,
         ) as run:
-            agent.run_agent("Synthetic task")
+            agent.run_agent("Synthetic task", backend=backend)
         return run.call_args.args[0]
 
     def test_missing_config_runs_without_mcp_servers(self):
         with tempfile.TemporaryDirectory() as temp:
-            command = self.command(Path(temp) / "burp-mcp.json")
+            command = self.command(Path(temp) / "burp-mcp.json", backend="claude")
         config = command[command.index("--mcp-config") + 1]
         tools = command[command.index("--allowedTools") + 1]
         self.assertEqual(json.loads(config), {"mcpServers": {}})
@@ -31,6 +31,14 @@ class BurpConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "burp-mcp.json"
             path.touch()
-            command = self.command(path)
+            command = self.command(path, backend="claude")
         self.assertEqual(command[command.index("--mcp-config") + 1], str(path))
         self.assertIn("mcp__burp__send_http1_request", command[command.index("--allowedTools") + 1])
+
+    def test_agy_backend_uses_agy_cli_flags(self):
+        with tempfile.TemporaryDirectory() as temp:
+            command = self.command(Path(temp) / "burp-mcp.json", backend="agy")
+        self.assertEqual(command[0], "agy")
+        self.assertIn("--output-format", command)
+        self.assertEqual(command[command.index("--output-format") + 1], "json")
+        self.assertIn("--dangerously-skip-permissions", command)

@@ -1,6 +1,6 @@
 ---
 name: hunt-open-redirect
-description: Hunt Open Redirect — all types including low-impact, chained to OAuth token theft → ATO, phishing chains. URL parameter manipulation, JavaScript redirect, meta refresh, header injection. Use when hunting redirect bugs or building ATO chains.
+description: "Hunt open redirects (URL params, JS/meta redirects, header injection) and chain them to OAuth token theft, SSRF, or ATO."
 sources: hackerone_public
 report_count: 7
 ---

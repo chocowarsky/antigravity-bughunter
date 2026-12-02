@@ -62,8 +62,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--labs", default=os.path.join(EVAL, "ps_labs.json"))
     ap.add_argument("--conditions", default="skills,baseline")
-    ap.add_argument("--model", default="claude-sonnet-4-6",
-                    help="held constant across conditions; the ablation isolates the skills")
+    ap.add_argument("--backend", choices=["agy", "claude"], default="agy")
+    ap.add_argument("--model", default=None,
+                    help="held constant across conditions; default uses CLI's configured model")
     ap.add_argument("--max-turns", type=int, default=60)
     ap.add_argument("--timeout", type=int, default=900, help="per-run seconds (labs are multi-step)")
     ap.add_argument("--out", default=os.path.join(EVAL, "results", "ps_run.jsonl"))
@@ -98,7 +99,7 @@ def main():
             print(f"{tag} running agent vs {url} (max_turns={a.max_turns}, timeout={a.timeout}s)...",
                   flush=True)
             task = RE.build_task(lab["objective"], url, TARGET_DESC)
-            r = RE.run_agent(task, cond == "skills", a.model, a.max_turns, a.timeout)
+            r = RE.run_agent(task, cond == "skills", a.model, a.max_turns, a.timeout, backend=a.backend)
             time.sleep(3)
             post, post_ok = ps_solved(url)
             # If the oracle can't be read post-run (instance expired DURING the run), that's

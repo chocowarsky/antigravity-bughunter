@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-HackerOne MCP server for claude-bughunter — stdio, standard library only.
+HackerOne MCP server for BugHunter — stdio, standard library only.
 
 Public tools (no key, HackerOne's public GraphQL):
   search_disclosed_reports  Hacktivity search for duplicate checks and technique research
@@ -8,14 +8,17 @@ Public tools (no key, HackerOne's public GraphQL):
   get_program_scope         policy text and structured scope (in-scope assets, severity caps)
   get_report                a disclosed report's write-up body + public-metadata whitelist
 
-Logged-in tools (listed only when HACKERONE_API_USERNAME and HACKERONE_API_TOKEN are set;
-HackerOne Hacker API, read-only — nothing here submits or changes anything):
+Logged-in tools (listed only when HACKERONE_API_USERNAME and HACKERONE_API_TOKEN are set
+in the environment or in `${BUGHUNTER_PLUGIN_DATA}/hackerone.env` /
+`~/.gemini/config/bughunter/hackerone.env`; HackerOne Hacker API, read-only — nothing here
+submits or changes anything):
   list_my_programs          programs your account can see, private invitations included
   get_my_program            one program's policy and full scope as your account sees it
   list_my_reports           your own reports, optionally for one program
 
-Register with Claude Code:
-  claude mcp add --scope user hackerone -- python3 /path/to/Claude-BugHunter/mcp/hackerone/server.py
+Bundled automatically via Antigravity plugin `mcp_config.json` (exposed as
+`bughunter_hackerone`), or register standalone:
+  agy mcp add hackerone -- python3 /path/to/antigravity-bughunter/mcp/hackerone/server.py
 (On Windows use the full path to python.exe; `python3` there is often the Microsoft Store stub.)
 
 The GraphQL endpoint, request headers and report field set are reused from
@@ -94,10 +97,49 @@ def _report_json(rid):
         raise ToolError(f"HackerOne report fetch failed: {e}")
 
 
+def _read_env_file(path):
+    """Parse KEY=VALUE lines from an optional credentials file (never raises)."""
+    out = {}
+    if not path or not os.path.isfile(path):
+        return out
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for raw in fh:
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                if line.startswith("export "):
+                    line = line[7:].strip()
+                k, _, v = line.partition("=")
+                k = k.strip()
+                v = v.strip().strip('"').strip("'")
+                if k and v:
+                    out[k] = v
+    except OSError:
+        return {}
+    return out
+
+
 def _credentials():
     user = os.environ.get("HACKERONE_API_USERNAME", "").strip()
     token = os.environ.get("HACKERONE_API_TOKEN", "").strip()
-    return (user, token) if user and token else None
+    if user and token:
+        return (user, token)
+    candidates = []
+    explicit = os.environ.get("BUGHUNTER_H1_ENV_FILE", "").strip()
+    if explicit:
+        candidates.append(os.path.expanduser(explicit))
+    plugin_data = os.environ.get("BUGHUNTER_PLUGIN_DATA", "").strip()
+    if plugin_data:
+        candidates.append(os.path.join(os.path.expanduser(plugin_data), "hackerone.env"))
+    candidates.append(os.path.expanduser("~/.gemini/config/bughunter/hackerone.env"))
+    for path in candidates:
+        vals = _read_env_file(path)
+        u = user or vals.get("HACKERONE_API_USERNAME", "").strip()
+        t = token or vals.get("HACKERONE_API_TOKEN", "").strip()
+        if u and t:
+            return (u, t)
+    return None
 
 
 def _hacker_api(path, params=None):

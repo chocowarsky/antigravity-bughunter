@@ -1,66 +1,67 @@
 ---
 title: Multi-harness install
 nav_order: 3
-description: Run the Claude-BugHunter skills on OpenCode, Codex, Hermes Agent, and Google AntiGravity — not just Claude Code.
+description: Run the BugHunter skills natively on Antigravity plus Claude Code, OpenCode, Codex, and Hermes Agent.
 ---
 
 # Multi-harness install
 
-The 85 skills are plain **Agent Skills** (`SKILL.md` = `name` + `description` frontmatter + Markdown). That format is an open standard, so the *knowledge* runs on more than Claude Code. This page shows how to install it on **OpenCode**, **OpenAI Codex CLI**, **Hermes Agent**, and **Google AntiGravity**.
+The 100 skills are plain **Agent Skills** (`SKILL.md` = `name` + `description` frontmatter + Markdown, under 24 KB bodies). That format is an open standard, so in addition to running as a **native Antigravity plugin** (`bughunter` in `~/.gemini/config/plugins/bughunter/` with agents, rules, and HackerOne MCP), the skills also run on **Claude Code**, **OpenCode**, **OpenAI Codex CLI**, and **Hermes Agent**.
 
-> **What ports and what doesn't.** The **85 skills** (payloads, methodology, bypass tables, disclosed-report patterns) port to every harness below. The **`/hunt` slash commands, the plugin marketplace, and the `hunt-dispatch` subagent routing are Claude-Code-specific** and do **not** port — other harnesses get the knowledge, not the orchestration engine. **Burp MCP** ports to all of them (it's just an MCP server).
+> **What ports everywhere vs. native-only.** All **100 skills** (payloads, methodology, bypass tables, disclosed-report patterns, and the 15 slash-command workflows) copy cleanly to flat skill folders (`--all`). Native subagent definitions (`agents/*.md`), `rules/bughunter-safety.md`, and bundled plugin MCP wiring (`plugin.json` + `mcp_config.json`) run on **Antigravity** (default install). Both **Burp MCP** and **HackerOne MCP** wire into OpenCode, Codex, Hermes, and Antigravity via `scripts/setup_harness_mcp.py`.
 
-## Compatibility matrix (verified mid-2026)
+## Compatibility matrix
 
-| Harness | Reads `SKILL.md`? | Skill path it loads | MCP (Burp) | Slash commands |
+| Harness | Reads `SKILL.md`? | Skill path it loads | MCP (Burp + HackerOne) | Slash commands |
 |---|---|---|---|---|
-| **Claude Code** (baseline) | ✅ native | `~/.claude/skills/` | ✅ | ✅ (`/hunt`, …) |
+| **Antigravity** (primary) | ✅ native plugin | `~/.gemini/config/plugins/bughunter/` | ✅ bundled + `mcp_config.json` | ✅ (`SKILL.md` workflows, `/recon-diff`) |
+| **Claude Code** | ✅ native | `~/.claude/skills/` (`--claude`) | ✅ `~/.claude.json` | ✅ |
 | **OpenCode** | ✅ native | reads `~/.claude/skills/` **and** `~/.agents/skills/` | ✅ `opencode.json` | ✅ own format |
 | **Codex CLI** | ✅ native | `~/.agents/skills/` (does *not* read `~/.claude/`) | ✅ `~/.codex/config.toml` | ✅ own format |
 | **Hermes Agent** | ✅ (agentskills.io) | `~/.hermes/skills/` | ✅ | ✅ own format |
-| **Google AntiGravity** | ✅ native | `~/.gemini/config/skills/` | ✅ `~/.gemini/config/mcp_config.json` | ✅ own format |
 
-**Key:** `~/.agents/skills/` is the shared path read by **Codex + OpenCode**. So copies cover everything: `~/.claude/skills/` (Claude) + `~/.agents/skills/` (Codex + OpenCode), plus `~/.hermes/skills/` for Hermes, and `~/.gemini/config/skills/` for Google AntiGravity. Required frontmatter is identical across all harnesses (`name` lowercase-hyphen ≤64, `description` ≤1024) — our `scripts/lint_skills.py` enforces it, so **no per-skill conversion is needed**.
+**Key:** `~/.gemini/config/plugins/bughunter/` is the primary native Antigravity install (`scripts/install.sh` default). Adding `--all` also populates `~/.claude/skills/`, `~/.agents/skills/`, and `~/.hermes/skills/` for detected harnesses. Required frontmatter (`name` lowercase-hyphen ≤64, `description` ≤1024, body ≤24 KB) is enforced by `scripts/lint_skills.py`.
 
 ## Install
 
-One command installs the skills to every harness's path (copy install; existing skills are backed up outside the loading path):
+One command installs the Antigravity plugin and detects/copies to any sibling harnesses present:
 
 ```bash
 # macOS / Linux
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
-bash scripts/install.sh --all          # Claude + ~/.agents/skills (Codex/OpenCode) + ~/.hermes/skills + ~/.gemini/config/skills
+git clone https://github.com/chocowarsky/antigravity-bughunter.git
+cd antigravity-bughunter
+bash scripts/install.sh --all          # Antigravity plugin + ~/.claude/skills + ~/.agents/skills + ~/.hermes/skills where present
 ```
 
 ```powershell
 # Windows (PowerShell)
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
-pwsh ./scripts/install.ps1 -All         # Claude + ~/.agents/skills (Codex/OpenCode) + ~/.hermes/skills + ~/.gemini/config/skills
+git clone https://github.com/chocowarsky/antigravity-bughunter.git
+cd antigravity-bughunter
+pwsh ./scripts/install.ps1 -All
 ```
 
 Pick specific harnesses instead:
 
 ```bash
 # macOS / Linux
-bash scripts/install.sh                 # Claude Code only (default)
+bash scripts/install.sh                 # Antigravity native plugin + cbh + hunt (default)
+bash scripts/install.sh --claude        # + Claude Code (~/.claude/skills)
 bash scripts/install.sh --agents        # + Codex & OpenCode (~/.agents/skills)
 bash scripts/install.sh --hermes        # + Hermes Agent (~/.hermes/skills)
-bash scripts/install.sh --antigravity   # + Google AntiGravity (~/.gemini/config/skills)
+bash scripts/install.sh --antigravity   # + flat copy into ~/.gemini/config/skills
 ```
 
 ```powershell
 # Windows (PowerShell)
-pwsh ./scripts/install.ps1              # Claude Code only (default)
+pwsh ./scripts/install.ps1              # Antigravity native plugin + cbh + hunt (default)
+pwsh ./scripts/install.ps1 -Claude      # + Claude Code
 pwsh ./scripts/install.ps1 -Agents      # + Codex & OpenCode (~/.agents/skills)
 pwsh ./scripts/install.ps1 -Hermes      # + Hermes Agent (~/.hermes/skills)
-pwsh ./scripts/install.ps1 -AntiGravity # + Google AntiGravity (~/.gemini/config/skills)
+pwsh ./scripts/install.ps1 -AntiGravity # + flat copy into ~/.gemini/config/skills
 ```
 
-- **OpenCode** already reads `~/.claude/skills/`, so the plain installer (no flags) is enough for OpenCode — you don't need `--agents`/`-Agents` for it. That flag exists mainly for **Codex** (which reads only `~/.agents/skills/`).
-  - *Caveat (verified):* OpenCode reads **both** `~/.claude/skills/` and `~/.agents/skills/`. If both are populated (e.g. you ran `--all`/`-All` for Codex too), OpenCode logs harmless `duplicate skill name` warnings and loads one copy — all 85 skills still work. Only populate `~/.agents/skills/` if you actually use Codex.
-- **Codex is the strict parser** (verified by testing): it hard-rejects descriptions > 1024 chars and invalid YAML, where Claude/OpenCode/Hermes/AntiGravity are lenient. So the installer **auto-truncates** any description > 1024 to ≤1024 **only in the `~/.agents/skills` (Codex) copy** — your `~/.claude`, `~/.hermes`, and `~/.gemini/config/skills` copies keep the full descriptions (incl. non-English trigger words). The install logs which were truncated (today: the 3 aggregator router skills). `--normalize-frontmatter` (`-NormalizeFrontmatter`) additionally strips the non-standard `sources:`/`report_count:` keys (optional — Codex tolerates them).
+- **OpenCode** already reads `~/.claude/skills/` (`--claude`), so you only need `--agents` if you also use Codex CLI. If both are populated, OpenCode logs harmless duplicate-name warnings and loads one copy — all 100 skills still work.
+- **Codex is the strict parser**: `--agents` auto-truncates any description > 1024 to ≤1024 in `~/.agents/skills/` only. All shipped descriptions are already compact (≤260 chars).
 
 ## Burp MCP on other harnesses
 

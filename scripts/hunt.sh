@@ -1,10 +1,12 @@
+#!/usr/bin/env bash
 # shellcheck shell=bash
 # =====================================================================
 # hunt — bug-bounty engagement scaffolding
 #
-# Adds a `hunt` shell function that creates a per-target working folder
-# under ~/Targets/ with CLAUDE.md, scope.md, submissions tracker,
-# findings folder, evidence folder (gitignored), and notes scratchpad.
+# Adds a `hunt` shell function (and direct CLI entrypoint) that creates a
+# per-target working folder under ~/Targets/ with AGENTS.md, scope.md,
+# submissions tracker, findings folder, evidence folder (gitignored),
+# and notes scratchpad.
 #
 # Usage:
 #   hunt acme            # creates ~/Targets/acme/ with full template
@@ -13,13 +15,14 @@
 # Customize HUNT_BASE in your environment to override the parent dir:
 #   export HUNT_BASE="$HOME/security-research/Targets"
 #
-# Install: source this file from your ~/.zshrc or ~/.bashrc
-#   echo 'source ~/.claude/scripts/hunt.sh' >> ~/.zshrc
-#   source ~/.zshrc
+# Install:
+#   - Installed as `~/.local/bin/hunt` by `scripts/install.sh`, OR
+#   - Source from ~/.zshrc or ~/.bashrc:
+#     source ~/.gemini/config/plugins/bughunter/scripts/hunt.sh
 # =====================================================================
 
 hunt() {
-  local target="$1"
+  local target="${1:-}"
   local base="${HUNT_BASE:-$HOME/Targets}"
   local dir="$base/$target"
 
@@ -47,17 +50,17 @@ hunt() {
 
   mkdir -p "$dir/findings" "$dir/evidence"
 
-  # ============== CLAUDE.md ==============
+  # ============== AGENTS.md ==============
   # Write heading lines that require $target interpolation explicitly,
   # then append the static body via a quoted heredoc (no shell injection risk).
-  printf '# Engagement: %s\n\n' "$target" > "$dir/CLAUDE.md"
-  printf '**Target:** %s\n' "$target" >> "$dir/CLAUDE.md"
-  printf '**Started:** %s\n' "$(date -u +"%Y-%m-%d")" >> "$dir/CLAUDE.md"
-  cat >> "$dir/CLAUDE.md" <<'CLAUDEMD'
+  printf '# Engagement: %s\n\n' "$target" > "$dir/AGENTS.md"
+  printf '**Target:** %s\n' "$target" >> "$dir/AGENTS.md"
+  printf '**Started:** %s\n' "$(date -u +"%Y-%m-%d")" >> "$dir/AGENTS.md"
+  cat >> "$dir/AGENTS.md" <<'AGENTSMD'
 **Platform:** [TBD — Bugcrowd / HackerOne / Intigriti / Immunefi / private]
 **Program URL:** [paste the program page URL here]
 
-## Quick context for Claude
+## Quick context for Antigravity
 
 This folder is the working directory for a single bug-bounty engagement.
 Files in this folder:
@@ -104,11 +107,18 @@ Files in this folder:
 ## Useful commands during the engagement
 
 - `/scope <asset>` — verify a specific asset is in scope
+- `/recon <domain>` — full asset discovery + surface ranking
+- `/surface` — prioritized target ranking
+- `/recon-diff` — diff current vs previous recon snapshot
+- `/hunt <target>` — guided end-to-end hunt loop
+- `/autopilot` — autonomous loop across targets
 - `/triage` — quick 7-Question Gate on a finding
 - `/validate` — full 4-gate finding validator
+- `/chain` — link low/medium bugs into higher-impact chains
 - `/report` — draft a submission-ready report
 - `/remember` — log a finding to hunt memory
-CLAUDEMD
+- `/pickup` / `/memory-gc` — resume or compact hunt memory
+AGENTSMD
 
   # ============== scope.md ==============
   printf '# Scope — %s\n' "$target" > "$dir/scope.md"
@@ -298,11 +308,11 @@ PYIN
   fi
 
   # ============== confirmation ==============
-  echo "Initialized $dir with CLAUDE.md and engagement template."
+  echo "Initialized $dir with AGENTS.md and engagement template."
   echo "cd $dir to start hacking."
   echo ""
   echo "Files created:"
-  echo "  CLAUDE.md           - Claude Code engagement context"
+  echo "  AGENTS.md           - Antigravity engagement context"
   echo "  scope.md            - parsed scope template (fill from program page)"
   echo "  submissions.txt     - submission UUID tracker"
   echo "  findings/README.md  - findings folder convention"
@@ -310,3 +320,7 @@ PYIN
   echo "  evidence/           - gitignored screenshot/HAR folder"
   echo "  .gitignore          - excludes evidence + common secret patterns"
 }
+
+if [ -n "${BASH_SOURCE[0]:-}" ] && [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  hunt "$@"
+fi

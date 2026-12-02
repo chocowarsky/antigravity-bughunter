@@ -1,18 +1,18 @@
 # Architecture
 
-The Claude-BugHunter bundle maps to a 6-phase workflow that supports both bug hunting and external red-team engagements. Each phase has a focused set of skills; skills compose left-to-right as you move through the workflow, but you can jump in at any phase mid-engagement.
+The `antigravity-bughunter` (`bughunter`) bundle maps to a 6-phase workflow that supports both bug hunting and external red-team engagements. Each phase has a focused set of skills; skills compose left-to-right as you move through the workflow, but you can jump in at any phase mid-engagement.
 
 ## Primary view — phase-by-phase architecture
 
-85 skills mapped to 6 phases, with a 58-skill `hunt-*` sub-stack, an 8-skill enterprise-platform attack layer, integration layer, and usage decision tree. This is the main reference for "which skill do I use when?".
+100 skills (85 core domain skills + 15 workflow command skills) mapped to 6 phases, with a 58-skill `hunt-*` sub-stack, an 8-skill enterprise-platform attack layer, 3 Antigravity agents (`bughunter`, `hunt-worker`, `triage-validator`), `rules/bughunter-safety.md`, the `bughunter_hackerone` MCP, and deterministic tooling. This is the main reference for "which skill do I use when?".
 
 ![architecture overview](assets/architecture-overview.svg)
 
-The "Source" column in the per-phase tables below tags each skill: **`original`** = author's work in this repo, `community` = community-contributed (v3), `vendored` = from [shuvonsec/claude-bug-bounty](https://github.com/shuvonsec/claude-bug-bounty) (MIT). Of 85 skills: 57 original, 20 community (v3), 8 vendored.
+The "Source" column in the per-phase tables below tags each skill: **`original`** = upstream author's work, `community` = community-contributed (v3), `vendored` = from [shuvonsec/claude-bug-bounty](https://github.com/shuvonsec/claude-bug-bounty) (MIT). Of 100 skills: 57 original core, 20 community (v3), 8 vendored core, plus 15 slash-command workflow skills (16 slash commands total, with `/web3-audit` merged into `skills/web3-audit/` and `/diff` named `/recon-diff`).
 
 ## Alternate view — 3-layer capability stack
 
-The same 85 skills, regrouped by **role in an engagement** rather than by phase. Methodology + Recon (bottom) feeds the Hunt Arsenal (middle), which produces findings that flow up through Ship It (top) to a paid submission or client deliverable.
+The same 100 skills, regrouped by **role in an engagement** rather than by phase. Methodology + Recon (bottom) feeds the Hunt Arsenal (middle), which produces findings that flow up through Ship It (top) to a paid submission or client deliverable.
 
 ![capability map](assets/capability-map.svg)
 
@@ -48,7 +48,7 @@ The 6-phase workflow expanded into a pipeline showing per-phase active skills, t
 | **`recon-scope-triage`** | original | On receiving an ASM/recon dataset — ownership & namespace-collision dedup, in-scope triage before testing |
 | `web2-recon` | vendored | Subdomain enumeration, host discovery, URL crawling |
 | **`bb-local-toolkit`** | original | Routes to local cloned bug-bounty repos when applicable |
-| **`regression-hunting`** | original | Re-testing a target: diffs the current recon manifest against the last snapshot (`cbh diff` / `/diff`) — new assets, tech drift, status-code flips, new secrets |
+| **`regression-hunting`** | original | Re-testing a target: diffs the current recon manifest against the last snapshot (`cbh diff` / `/recon-diff`) — new assets, tech drift, status-code flips, new secrets |
 
 ## Phase 3 — HUNT (active testing)
 
@@ -184,8 +184,9 @@ Tools the skills call into during the workflow.
 
 | Tool | Purpose |
 |---|---|
-| **Burp MCP** | Claude reads/replays HTTP traffic directly from Burp's proxy history. Eliminates manual paste-curl-into-chat. |
-| **`hunt` shell command** | Engagement-folder scaffold (`~/Targets/<name>/CLAUDE.md` + scope.md + findings/ + evidence/ + submissions.txt + notes.md + .gitignore). |
+| **HackerOne MCP (`bughunter_hackerone`)** | Bundled stdio MCP (`mcp/hackerone/server.py`) for disclosed-report duplicate search, program stats, and structured scope (optional credentials in `~/.gemini/config/bughunter/hackerone.env`). |
+| **Burp MCP** | Optional Burp proxy-history / Repeater integration (`~/.gemini/config/mcp_config.json`). |
+| **`hunt` shell command** | Engagement-folder scaffold (`~/Targets/<name>/AGENTS.md` + `scope.md` + `findings/` + `evidence/` + `submissions.txt` + `notes.md` + `.gitignore`). |
 | **HackerOne API** | Used externally with `public-skills-builder` to refresh `hunt-*` skill content from newly disclosed reports. |
 
 ---
@@ -194,9 +195,9 @@ Tools the skills call into during the workflow.
 
 ```
 1. SCOPE
-   $ hunt acme-bb              → scaffolds ~/Targets/acme-bb/
+   $ hunt acme-bb              → scaffolds ~/Targets/acme-bb/ (with AGENTS.md)
    $ cd ~/Targets/acme-bb
-   $ claude                    → opens Claude Code in this folder
+   $ agy .                     → opens Antigravity in this folder
    "Help me parse the program page into scope.md"
    → triggers bb-methodology, populates scope.md
 

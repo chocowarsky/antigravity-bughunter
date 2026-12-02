@@ -3,7 +3,7 @@
 #
 # Native Windows port of scripts/hunt.sh. No WSL, no bash required.
 # Adds a `hunt` function that creates a per-target working folder under
-# $HOME\Targets\ with CLAUDE.md, scope.md, submissions tracker, findings
+# $HOME\Targets\ with AGENTS.md, scope.md, submissions tracker, findings
 # folder, evidence folder (gitignored), and notes scratchpad.
 #
 # Usage:
@@ -14,7 +14,7 @@
 #   $env:HUNT_BASE = "$HOME\security-research\Targets"
 #
 # Install: dot-source this file from your PowerShell profile ($PROFILE):
-#   . "$HOME\.claude\scripts\hunt.ps1"
+#   . "$HOME\.gemini\config\plugins\bughunter\scripts\hunt.ps1"
 # =====================================================================
 
 function hunt {
@@ -67,12 +67,12 @@ function hunt {
 
     $today = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
 
-    # ============== CLAUDE.md ==============
-    $claudeBody = @'
+    # ============== AGENTS.md ==============
+    $agentsBody = @'
 **Platform:** [TBD - Bugcrowd / HackerOne / Intigriti / Immunefi / private]
 **Program URL:** [paste the program page URL here]
 
-## Quick context for Claude
+## Quick context for Antigravity
 
 This folder is the working directory for a single bug-bounty engagement.
 Files in this folder:
@@ -119,13 +119,20 @@ Files in this folder:
 ## Useful commands during the engagement
 
 - `/scope <asset>` - verify a specific asset is in scope
+- `/recon <domain>` - full asset discovery + surface ranking
+- `/surface` - prioritized target ranking
+- `/recon-diff` - diff current vs previous recon snapshot
+- `/hunt <target>` - guided end-to-end hunt loop
+- `/autopilot` - autonomous loop across targets
 - `/triage` - quick 7-Question Gate on a finding
 - `/validate` - full 4-gate finding validator
+- `/chain` - link low/medium bugs into higher-impact chains
 - `/report` - draft a submission-ready report
 - `/remember` - log a finding to hunt memory
+- `/pickup` / `/memory-gc` - resume or compact hunt memory
 '@
-    $claudeMd = "# Engagement: $Target`r`n`r`n**Target:** $Target`r`n**Started:** $today`r`n" + $claudeBody
-    Write-HuntFile (Join-Path $dir 'CLAUDE.md') $claudeMd
+    $agentsMd = "# Engagement: $Target`r`n`r`n**Target:** $Target`r`n**Started:** $today`r`n" + $agentsBody
+    Write-HuntFile (Join-Path $dir 'AGENTS.md') $agentsMd
 
     # ============== scope.md ==============
     $scopeBody = @'
@@ -307,11 +314,11 @@ Thumbs.db
     }
 
     # ============== confirmation ==============
-    Write-Host "Initialized $dir with CLAUDE.md and engagement template."
+    Write-Host "Initialized $dir with AGENTS.md and engagement template."
     Write-Host "cd $dir to start hacking."
     Write-Host ""
     Write-Host "Files created:"
-    Write-Host "  CLAUDE.md           - Claude Code engagement context"
+    Write-Host "  AGENTS.md           - Antigravity engagement context"
     Write-Host "  scope.md            - parsed scope template (fill from program page)"
     Write-Host "  submissions.txt     - submission UUID tracker"
     Write-Host "  findings/README.md  - findings folder convention"

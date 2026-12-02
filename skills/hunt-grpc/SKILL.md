@@ -1,6 +1,6 @@
 ---
 name: hunt-grpc
-description: "Hunt gRPC vulnerabilities — server reflection enabled (enumerate all services/methods), missing authentication / metadata-stripping on internal endpoints, plaintext gRPC over HTTP/2, internal endpoint disclosure, proto file leakage, gRPC-Web/grpc-gateway transcoding injection, and HTTP/2 Rapid Reset DoS (CVE-2023-44487). Use when target exposes port 50051 / 443 / 8443 / 9090 with HTTP/2, when grpcurl/grpcui detects reflection, when an Envoy or grpc-gateway proxy is fronting a microservice, or when recon reveals a microservice architecture."
+description: "Hunt gRPC and HTTP/2 microservices: server reflection enumeration, missing auth/metadata stripping, plaintext gRPC, proto leaks, gRPC-Web/grpc-gateway transcoding injection, and Rapid Reset DoS (CVE-2023-44487)."
 sources: hackerone_public, grpc_security_research, cert_cc_advisory
 report_count: 1
 ---

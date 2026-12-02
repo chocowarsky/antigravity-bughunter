@@ -30,7 +30,9 @@ findings/
 submissions.txt
 notes.md
 /scope.md
+AGENTS.md.local
 CLAUDE.md.local
+.mock/
 targets/
 attack-metrics/
 metrics.json

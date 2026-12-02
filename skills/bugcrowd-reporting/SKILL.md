@@ -1,6 +1,6 @@
 ---
 name: bugcrowd-reporting
-description: "Bugcrowd-specific reporting tactics complementing report-writing: VRT category search-and-fallback strategy when no exact match exists, manual severity override when VRT defaults underrate impact, severity-request paragraph as first body section, OOS-clause rebuttal templates (rate limiting on auth-flow endpoints, debug-info framing, user-enumeration with sensitive PII, theoretical-issue counter), chained-finding cross-reference patterns, target selection for QA-vs-prod programs, researcher-side hygiene (Bugcrowdninja email alias, account state restoration, friendly-tester posture). Use when filing a Bugcrowd submission, when VRT default seems wrong, when triager closes as OOS or downgrades severity, when chaining linked submissions, or when scope distinguishes production from QA. Pairs with report-writing and triage-validation."
+description: "Bugcrowd reporting tactics: VRT category lookup and fallbacks, severity-request override paragraphs, OOS rebuttals, chained submission cross-references, QA-vs-prod scoping, and Bugcrowdninja hygiene."
 sources: bugcrowd, community
 ---
 
@@ -241,91 +241,12 @@ Programs that scope both production and QA assets (e.g., `app.target.com` vs. `a
 
 ---
 
-## 7. Researcher-Side Hygiene (Bugcrowd-specific)
+## Reference Modules (Load on Demand via `read_file`)
 
-These are program-rule items that affect submission quality even though they're not part of the report body itself.
+Detailed sections below are offloaded to keep `SKILL.md` within Antigravity's fast single-pass context budget. Read the relevant module via `read_file` when needed:
 
-### 7.1 Account email — Bugcrowdninja alias
-
-Most Bugcrowd-managed programs ask researchers to use their `@bugcrowdninja.com` alias as the account email on the target. This flags traffic as friendly-tester to the target's fraud team. Steps:
-
-1. Sign up for the target using your Bugcrowd alias (looks like `username@bugcrowdninja.com`)
-2. If you already have an account, update the email to the alias before testing
-3. If the program offers a contact path for multi-account testing, use that to coordinate additional aliased accounts (`alias+test1@bugcrowdninja.com`, etc.)
-4. Document the alias in the report's "Notes for triagers" section so the triager can correlate test traffic in their logs
-
-### 7.2 Account-state restoration after PoC
-
-After demonstrating any state-changing action (password change, email change, device removal, money transfer):
-
-1. Restore the account to its pre-PoC state immediately (e.g., revert the password to what it was)
-2. Document the restoration in the report — *"Account state was restored immediately after the PoC."*
-3. If restoration is impossible (e.g., a sent email cannot be unsent), document the residual state honestly
-
-### 7.3 Cookie / session rotation after submission
-
-After submitting any report that includes session-cookie-derived evidence:
-
-1. Log out and log back in to rotate the session cookie
-2. Any cookie value visible in screenshots / HARs you submitted is now dead
-3. Optionally, rotate the test-account password to a fresh value not used elsewhere — that way passwords visible in PoC screenshots are also dead
-
-### 7.4 If the test account gets locked
-
-1. Don't create a second account to bypass the lock — that looks like fraud
-2. Email the program-specific contact (if provided) with your Bugcrowd username and the report ID
-3. Wait for the program team to unblock you; testing during the lock period damages credibility
-
----
-
-## 8. Submission-Order Strategy for Multi-Finding Engagements
-
-When you have multiple findings from a single engagement, the order matters.
-
-### 8.1 Recommended order
-
-1. **Chain primitives before their consumer.** A consumer references the primitives' report UUIDs, which only exist once the primitives are filed (see §5.1). File the best-evidenced primitive first to lock your timestamp, then the rest of the chain's primitives.
-2. **The chain consumer next** — fill in the real primitive UUIDs, then edit each primitive to backfill the consumer's UUID (Bugcrowd allows post-submission body edits).
-3. **Standalone P3 findings next.** Order by quality of evidence: best-evidenced first, riskier (OOS-adjacent) findings later.
-4. **OOS-risky findings last.** By the time these land, you've established a credible track record on this engagement.
-
-### 8.2 Tracking submission IDs
-
-Maintain a simple text file with each submission's UUID, severity, and one-line description. You'll reference these IDs across reports and during any subsequent triager dialogue.
-
-### 8.3 What to avoid
-
-- Don't file all findings in a single batch within minutes. Triagers see this as low-effort spam.
-- Don't file an OOS-risky finding before a clean P3 from the same engagement. The clean one establishes credibility; the risky one benefits from being read in that context.
-- Don't disclose any findings publicly until the program explicitly says it's OK. Bugcrowd's confidentiality applies to both unresolved AND resolved issues.
-
----
-
-## 9. Pairing with Other Skills
-
-| For this question / task | Use this skill |
+| Module | Covered Sections |
 |---|---|
-| "Should I report this finding at all?" | `triage-validation` (7-Question Gate) |
-| "What's the report body template for Bugcrowd?" | `report-writing` |
-| "What VRT do I pick?" | This skill (`bugcrowd-reporting`) §1 |
-| "How do I argue for higher severity?" | This skill §2-3 |
-| "How do I rebut an OOS objection?" | This skill §4 |
-| "How do I redact cookies / PII in screenshots?" | `evidence-hygiene` |
-| "Where do I find the payload for this exploitation step?" | `security-arsenal` |
-| "Where do I find recon probes for this asset class?" | `offensive-osint` |
-
----
-
-## Notes on usage
-
-This skill is small and focused. It does NOT duplicate content from `report-writing` (per-platform templates, CVSS scoring, downgrade counters, 60-second pre-submit checklist) — load both skills together when filing a Bugcrowd report. The two skills' content composes naturally because their boundaries are clean: `report-writing` is the body templates, `bugcrowd-reporting` is the program-specific tactics layered on top.
-
----
-
-## Related Skills & Chains
-
-- **`report-writing`** — Always load this skill alongside `bugcrowd-reporting`. Workflow primitive: `report-writing` provides the body skeleton; this skill layers VRT selection + severity-request paragraph + OOS-clause rebuttals on top of that skeleton.
-- **`triage-validation`** — When deciding if a Bugcrowd-bound finding will pass triage. Workflow primitive: 7Q gate runs first; only validated findings reach this skill for VRT mapping.
-- **`evidence-hygiene`** — When attaching screenshots / HARs to a Bugcrowd submission. Workflow primitive: Bugcrowd's private attachment system requires redacted evidence; route everything through `evidence-hygiene` before clicking attach.
-- **`security-arsenal`** — When the PoC step needs payloads cited verbatim. Workflow primitive: the "Steps to Reproduce" section in this skill's report bodies pulls exact payloads from `security-arsenal` so the triager can paste-and-run.
-- **`bb-methodology`** — When confirming engagement mode is bug-bounty (not red-team). Workflow primitive: PART 0 of `bb-methodology` answers "bug bounty?"; if yes AND the target is Bugcrowd, this skill becomes the reporting overlay.
+| [deep-reference.md](references/deep-reference.md) | 7. Researcher-Side Hygiene (Bugcrowd-specific), 9. Pairing with Other Skills, Notes on usage |
+| [reporting-and-triage.md](references/reporting-and-triage.md) | 8. Submission-Order Strategy for Multi-Finding Engagements |
+| [operator-notes-and-chains.md](references/operator-notes-and-chains.md) | Related Skills & Chains |

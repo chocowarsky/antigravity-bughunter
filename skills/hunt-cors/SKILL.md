@@ -1,6 +1,6 @@
 ---
 name: hunt-cors
-description: "Hunt CORS Misconfiguration — origin-reflection with credentials, null-origin trust, subdomain-regex bypass (unanchored vs unescaped-dot vs prefix-only), pre-flight (OPTIONS) gating bypass, postMessage origin checks. High only when an attacker-controlled origin can perform a CREDENTIALED cross-origin read of sensitive data and you have proven it in a browser. Use when testing API endpoints, SPAs, or any app emitting Access-Control-* headers."
+description: "Hunt CORS misconfigurations: arbitrary origin reflection with Access-Control-Allow-Credentials, null-origin trust, subdomain regex bypasses, OPTIONS preflight bypass, and postMessage origin checks with proven credentialed read."
 report_count: 7
 sources: hackerone_public
 ---

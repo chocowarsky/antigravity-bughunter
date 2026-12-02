@@ -1,6 +1,6 @@
 ---
 name: hunt-lfi
-description: "Hunt Local File Inclusion (LFI), Remote File Inclusion (RFI), and Path Traversal — /etc/passwd read, log poisoning → RCE, PHP filter-chain RCE (no upload needed), php:// / data:// / zip:// / phar:// wrappers, RFI via allow_url_include, directory traversal read/write/delete. Covers OOB/blind LFI confirmation and false-positive discipline. Use when hunting file-include or path-traversal bugs on any target."
+description: "Hunt LFI, RFI, and path traversal: /etc/passwd read, log poisoning RCE, PHP filter-chain RCE, php:// / zip:// / phar:// wrappers, allow_url_include RFI, directory traversal, and blind OOB confirmation."
 sources: hackerone_public, synacktiv_research, portswigger_research
 report_count: 24
 ---

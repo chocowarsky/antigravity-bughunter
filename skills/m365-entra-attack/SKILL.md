@@ -1,6 +1,6 @@
 ---
 name: m365-entra-attack
-description: Microsoft 365 / Entra ID red-team attack chain — current 2026 reality. AADSTS code reference, user enumeration vectors (with hardening status), Smart Lockout math, Conditional Access bypass options, ROPC + SAML SSO browser flow, Burp/Playwright templates. Built from authorized red-team work where ROPC spray surfaced pre-existing lockouts and CA-blocked credentials, plus real-time external attacker activity correlation. Use for any M365/Entra credential attack, password spray, user enumeration, CA-bypass exploration, or active-attacker-detection scenario.
+description: "Microsoft 365 / Entra ID red-team attack chain: AADSTS error decoding, user enumeration, Smart Lockout math, Conditional Access bypass, ROPC password validation, and SAML SSO flows."
 sources: authorized-engagement, microsoft-docs, AADInternals
 report_count: 1
 ---
@@ -335,50 +335,12 @@ These three artifacts are deliverable evidence for the report. They survive into
 
 ---
 
-## Real-world findings template (from authorized-engagement)
+## Reference Modules (Load on Demand via `read_file`)
 
-For the report:
+Detailed sections below are offloaded to keep `SKILL.md` within Antigravity's fast single-pass context budget. Read the relevant module via `read_file` when needed:
 
-**Finding: 261 Entra accounts in pre-existing lockout state**
-- Subject: Active external password-spray campaign detected
-- Evidence: `o365_results.jsonl` filtered to `status=LOCKED`
-- Math: 1-attempt-per-user × 261 LOCKED ≠ our doing
-- SOC action: pull sign-in logs for these 261 accounts over last 30-60 days
-
-**Finding: Valid M365 cred — `<user>:<password>` (CA-blocked)**
-- Subject: Confirmed valid credential
-- Evidence: ROPC AADSTS53003 + SAML SSO `ConvergedConditionalAccess` page screenshot
-- Microsoft documentation excerpt: "AADSTS53003 returned only after password validation"
-- Recommendation: force password reset, audit org-wide for similar pattern
-
----
-
-## Anti-patterns (don't do these)
-
-- **DON'T use the leaked cred for the user across multiple resources** — burns the cap with no marginal benefit when CA blocks all paths
-- **DON'T retry after AADSTS50053** — account is locked, you'll just see lockout again
-- **DON'T parallelize ROPC/auth requests AT ALL** — serial + paced only. Concurrency trips Entra's IP-reputation anti-spray (separate from Smart Lockout), floods false `AADSTS50053`, contaminates results, and flags your IP. "Going faster" by adding threads costs more than it saves. The only safe speed-up is removing dead/nonexistent users first (small `GetCredentialType` batches <60), not raising concurrency.
-- **DON'T forget to test ALL Entra tenants** — sister domains often have separate tenants with different password policies
-- **DON'T retract a CA-block finding** — AADSTS53003 means the password is correct; that's the whole point
-
----
-
-## Tooling
-
-```bash
-pip install --break-system-packages msftrecon o365spray  # may need to clone msftrecon from GitHub
-brew install pandoc                                       # for report generation
-go install -v github.com/projectdiscovery/...             # PD toolkit for general recon
-```
-
-Pre-built `m365_validator.py` template at engagement working directory `engagement_log/m365_validator.py`. Adapt the `attempt()` function to your engagement.
-
----
-
-## Related Skills & Chains
-
-- **`hunt-mfa-bypass`** — AADSTS50053 (lockout) vs AADSTS50126 (bad password) vs AADSTS50076 (MFA required) is a free factor-presence oracle. Chain primitive: M365 AADSTS50053 lockout differential observed → user has MFA but no CA enforcement on legacy auth → `hunt-mfa-bypass` factor-probe (SMS fallback, voice fallback, OAuth device-code flow, ROPC against legacy endpoint) → Conditional Access bypass via legacy-protocol path.
-- **`hunt-ntlm-info`** — On-prem NTLM topology leak feeds the Entra spray. Chain primitive: SharePoint/Exchange/IIS anon NTLM Type-2 → AV_PAIR decode yields `corp.example.com` → `m365-entra-attack` resolves Entra tenant via openid-configuration → ROPC spray with realistic UPN format.
-- **`okta-attack`** — Hybrid orgs run Okta-as-IdP federated into Entra. Chain primitive: M365 `getuserrealm` returns `NameSpaceType: Federated` with AuthURL pointing to `*.okta.com` → pivot to `okta-attack` for tenant enumeration → Okta ATO → SAML assertion to Entra → full M365 access.
-- **`hunt-saml`** — Federated tenants accept signed SAML assertions; XSW or signature-stripping on the federated IdP bypasses Entra's controls entirely. Chain primitive: `getuserrealm` reveals federation → IdP fingerprinted (ADFS / Okta / PingFederate) → `hunt-saml` XSW1-XSW8 against IdP's `/adfs/ls/` or equivalent → forged assertion → Entra grants access.
-- **`redteam-report-template`** — M365 findings need clear tenant/user/CA-policy framing because the blast radius is "every Microsoft service the org uses." Chain primitive: validated finding from this skill → run through `triage-validation` 7-Question Gate → package via `redteam-report-template` with explicit blast-radius (which apps, which users, which data) for client deliverable.
+| Module | Covered Sections |
+|---|---|
+| [disclosed-cases-and-citations.md](references/disclosed-cases-and-citations.md) | Real-world findings template (from authorized-engagement) |
+| [deep-reference.md](references/deep-reference.md) | Anti-patterns (don't do these), Tooling |
+| [operator-notes-and-chains.md](references/operator-notes-and-chains.md) | Related Skills & Chains |

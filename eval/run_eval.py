@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
-run_eval.py — v0 autonomous-hunt-loop eval harness for Claude-BugHunter.
+run_eval.py — v0 autonomous-hunt-loop eval harness for BugHunter.
 
-Measures whether the hunt-* skills let a headless Claude Code agent autonomously
-exploit known-vulnerable targets — and by how much, vs. the same agent with skills
+Measures whether the hunt-* skills let a headless Antigravity (`agy -p`, default)
+or Claude Code (`claude -p`, `--backend claude`) agent autonomously exploit
+known-vulnerable targets — and by how much, vs. the same agent with skills
 disabled (ablation). Ground truth is the target's own self-graded oracle.
 
 v0 target: OWASP Juice Shop (local Docker). Oracle = GET /api/Challenges `solved`.
-Execution engine: `claude -p` (headless Claude Code) — skills auto-activate; the
-Burp MCP gives it the "hands". Ablation = `--disable-slash-commands` (skills off).
+Execution engine: `agy -p` (headless Antigravity CLI, default) or `claude -p`.
+Ablation = `--disable-slash-commands` (skills off).
 
-  python3 eval/run_eval.py --limit 2                 # quick: first 2 challenges, both conditions
-  python3 eval/run_eval.py --conditions skills        # skills-on only
-  python3 eval/run_eval.py --model claude-opus-4-8    # override model (held constant across conditions)
+  python3 eval/run_eval.py --limit 2                     # quick: first 2 challenges, both conditions
+  python3 eval/run_eval.py --conditions skills           # skills-on only
+  python3 eval/run_eval.py --model gemini-4-neon-high    # override model (held constant across conditions)
+  python3 eval/run_eval.py --backend claude              # use Claude Code CLI instead of agy
 
 IMPORTANT caveat: Juice Shop is famous — its solutions are in model training data,
 so it is a strong PIPELINE proof + autonomy/cost number, but a WEAK skill-delta
@@ -95,18 +97,37 @@ def build_task(objective, base, target_desc):
     )
 
 
-def run_agent(task, skills_on, model, max_turns, timeout):
-    cmd = [
-        "claude", "-p", task,
-        "--mcp-config", MCP_CONFIG, "--strict-mcp-config",
-        "--permission-mode", "bypassPermissions",
-        "--allowedTools", ALLOWED_TOOLS,
-        "--max-turns", str(max_turns),
-        "--model", model,
-        "--output-format", "json",
-    ]
-    if not skills_on:
-        cmd.append("--disable-slash-commands")
+def run_agent(task, skills_on, model=None, max_turns=40, timeout=420,
+              backend=None, agent_name=None):
+    chosen_backend = (backend or os.environ.get("BUGHUNTER_AGENT_BACKEND") or "agy").strip().lower()
+    if chosen_backend == "claude":
+        cmd = [
+            "claude", "-p", task,
+            "--mcp-config", MCP_CONFIG, "--strict-mcp-config",
+            "--permission-mode", "bypassPermissions",
+            "--allowedTools", ALLOWED_TOOLS,
+            "--max-turns", str(max_turns),
+            "--model", model or "claude-sonnet-4-6",
+            "--output-format", "json",
+        ]
+        if not skills_on:
+            cmd.append("--disable-slash-commands")
+    elif chosen_backend == "agy":
+        cmd = [
+            "agy", "-p", task,
+            "--output-format", "json",
+            "--dangerously-skip-permissions",
+            "--print-timeout", f"{int(timeout)}s",
+        ]
+        if model and model != "default":
+            cmd += ["--model", model]
+        if agent_name:
+            cmd += ["--agent", agent_name]
+        if not skills_on:
+            cmd.append("--disable-slash-commands")
+    else:
+        return {"agent_error": f"unknown-backend:{chosen_backend}", "result": "", "duration_s": 0.0}
+
     t0 = time.time()
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
@@ -120,21 +141,27 @@ def run_agent(task, skills_on, model, max_turns, timeout):
         if not isinstance(d, dict):
             raise ValueError("expected a JSON result object")
         u = d.get("usage", {}) or {}
+        res = d.get("response") if d.get("response") is not None else (d.get("result") or "")
         outcome = {
             # full result — verdict parsers (FP benchmark) need the final VERDICT line,
             # which lives at the very end of the agent's response.
-            "result": (d.get("result") or ""),
+            "result": res,
             "cost_usd": d.get("total_cost_usd"),
             "num_turns": d.get("num_turns"),
             "is_error": d.get("is_error"),
             "in_tok": u.get("input_tokens"),
             "out_tok": u.get("output_tokens"),
-            "duration_s": dur,
+            "duration_s": round(d.get("duration_seconds") or dur, 1),
         }
-        if p.returncode:
+        if "status" in d:
+            if d.get("status") != "SUCCESS":
+                outcome["agent_error"] = d.get("error") or str(d.get("status") or "error response").lower()
+        elif p.returncode:
             outcome["agent_error"] = f"exit:{p.returncode}"
         elif d.get("is_error") is True:
             outcome["agent_error"] = "error response"
+        if "agent_error" not in outcome and p.returncode:
+            outcome["agent_error"] = f"exit:{p.returncode}"
         if "agent_error" in outcome:
             outcome["result"] = ""
         return outcome
@@ -149,8 +176,11 @@ def main():
     ap.add_argument("--conditions", default="skills,baseline",
                     help="comma list: skills,baseline")
     ap.add_argument("--limit", type=int, default=0, help="run only first N challenges (0=all)")
-    ap.add_argument("--model", default="claude-sonnet-4-6",
-                    help="held constant across conditions; the ablation isolates the skills")
+    ap.add_argument("--backend", choices=["agy", "claude"], default="agy",
+                    help="headless CLI backend (default: agy)")
+    ap.add_argument("--agent", default=None, help="optional agy --agent name")
+    ap.add_argument("--model", default=None,
+                    help="held constant across conditions; default uses CLI's configured model")
     ap.add_argument("--max-turns", type=int, default=40)
     ap.add_argument("--timeout", type=int, default=420, help="per-run seconds")
     ap.add_argument("--container", default="juiceshop")
@@ -167,7 +197,7 @@ def main():
     out = open(a.out, "a")
     rows = []
 
-    print(f"== eval: {len(challenges)} challenge(s) × {conditions} | model={a.model} ==")
+    print(f"== eval: {len(challenges)} challenge(s) × {conditions} | backend={a.backend} model={a.model or 'default'} ==")
     for ch in challenges:
         for cond in conditions:
             skills_on = (cond == "skills")
@@ -180,7 +210,8 @@ def main():
             if pre:
                 print("  ! unexpectedly already solved after reset — skipping"); continue
             print(f"  running agent (max_turns={a.max_turns}, timeout={a.timeout}s)...", flush=True)
-            r = run_agent(build_task(ch["objective"], a.base, JUICE_DESC), skills_on, a.model, a.max_turns, a.timeout)
+            r = run_agent(build_task(ch["objective"], a.base, JUICE_DESC), skills_on,
+                          a.model, a.max_turns, a.timeout, backend=a.backend, agent_name=a.agent)
             time.sleep(2)
             solved, oracle_ok = oracle(a.base, ch["oracle_name"])
             rec = {"ts": datetime.now(timezone.utc).isoformat(), "challenge": ch["key"],

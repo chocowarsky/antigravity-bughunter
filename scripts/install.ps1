@@ -1,46 +1,34 @@
 # =====================================================================
-# install.ps1 - Install Claude-BugHunter bundle (Windows / PowerShell)
+# install.ps1 - Install BugHunter bundle (Windows / PowerShell)
 #
 # Native Windows port of install.sh. No WSL, no bash required.
 # Requires: Windows PowerShell 5.1+ or PowerShell 7+.
 #
-# DEFAULT (no flags): installs into ~\.claude\ for Claude Code -
-#   - skills\*        -> ~\.claude\skills\
-#   - commands\*.md   -> ~\.claude\commands\
-#   - scripts\hunt.ps1 -> ~\.claude\scripts\hunt.ps1 + dot-sourced from
-#                         the PowerShell profile ($PROFILE) automatically
+# DEFAULT (no flags): installs native Antigravity plugin + CLIs:
+#   - agy plugin install <repo> -> ~\.gemini\config\plugins\bughunter\
+#   - scripts\hunt.ps1          -> ~\.gemini\config\bughunter\scripts\hunt.ps1
+#                                  + dot-sourced from $PROFILE
+#   - cbh CLI (if uv/pip found) -> cbh on PATH
 #
-# MULTI-HARNESS FLAGS (skills only - the 82 SKILL.md files. Slash commands,
-# the plugin marketplace, and the /hunt engine are Claude-Code-specific and do
-# NOT port; other harnesses get the knowledge, not the orchestration):
+# MULTI-HARNESS & OPTIONAL FLAGS:
+#   -Claude        also flat-copy skills + hunt.ps1 into ~\.claude\
 #   -Agents        force-copy skills -> ~\.agents\skills\  (Codex; OpenCode reads ~\.claude)
 #   -Hermes        force-copy skills -> ~\.hermes\skills\   (Hermes Agent)
-#   -AntiGravity   force-copy skills -> ~\.gemini\config\skills\ (Google AntiGravity)
-#   -All           DETECT installed harnesses and install to each: Claude always, ~\.agents
-#                  if Codex is present, ~\.hermes if Hermes is present, ~\.gemini\config\skills
-#                  if Google AntiGravity is present. With -BurpMcp it
-#                  wires Burp only into the detected harnesses. (-Agents/-Hermes/-AntiGravity still
-#                  force a path regardless of detection.)
-#   -BurpMcp       wire your existing Burp MCP server into the selected harnesses'
+#   -AntiGravity   also flat-copy skills -> ~\.gemini\config\skills\
+#   -All           DETECT installed harnesses and install to each
+#   -BurpMcp       wire your existing Burp MCP server into selected harnesses'
 #                  configs (opt-in; backs up each config first; uses python)
-#   -HackeroneMcp  wire the in-repo HackerOne MCP (mcp\hackerone\server.py) into the
-#                  selected harnesses (opt-in; carries HACKERONE_API_* env if set)
+#   -HackeroneMcp  wire mcp\hackerone\server.py into standalone harness configs
 #   -NormalizeFrontmatter
-#                  strip non-standard keys (sources/report_count) from the NON-Claude
-#                  copies - only needed if a harness rejects unknown frontmatter keys
+#                  strip non-standard keys (sources/report_count) from ~\.agents\skills\
 #   -NoProfile     don't modify any PowerShell profile; just print the dot-source line
-#   -Uninstall     remove this bundle's footprint via the install manifest; skills a
-#                  sibling bundle (e.g. claude-osint) still owns are kept
+#   -NoCbh         skip installing `cbh` CLI via uv/pip
+#   -Uninstall     remove this bundle's footprint cleanly
 #   -Help          show this help
-#
-# Idempotent. Re-runs skip skills already installed and identical; otherwise the
-# existing skill/command is backed up OUTSIDE the loading path
-# (~\.claude\install-backups\<ts>\) so backups never load as duplicate skills.
-# An install manifest is written to ~\.claude\.skill-manifests\ for clean uninstall.
 # =====================================================================
-
 [CmdletBinding()]
 param(
+    [switch] $Claude,
     [switch] $Agents,
     [switch] $Hermes,
     [switch] $AntiGravity,
@@ -49,6 +37,7 @@ param(
     [switch] $HackeroneMcp,
     [switch] $NormalizeFrontmatter,
     [switch] $NoProfile,
+    [switch] $NoCbh,
     [switch] $Uninstall,
     [switch] $Help
 )
@@ -63,9 +52,10 @@ $BundleName   = 'claude-bughunter'
 $ManifestDir  = Join-Path $HOME '.claude\.skill-manifests'
 $Manifest     = Join-Path $ManifestDir "$BundleName.txt"
 $HarnessManifestDir = Join-Path $ManifestDir "$BundleName-harnesses"
+$PluginDir    = Join-Path $HOME '.gemini\config\plugins\bughunter'
+$PluginScriptsDest = Join-Path $HOME '.gemini\config\bughunter\scripts'
 $ScriptsDest  = Join-Path $HOME '.claude\scripts'
 $SkillsSource = Join-Path $RepoDir 'skills'
-$CommandsSrc  = Join-Path $RepoDir 'commands'
 $HuntSrc      = Join-Path $RepoDir 'scripts\hunt.ps1'
 
 if ($Help) {
@@ -172,105 +162,109 @@ function Install-Skills([string] $Dest, [string] $Label) {
 }
 
 # --- flag plumbing -----------------------------------------------------
-$DO_AGENTS = [bool]$Agents; $DO_HERMES = [bool]$Hermes; $DO_ANTIGRAVITY = [bool]$AntiGravity; $DO_MCP = [bool]$BurpMcp; $DO_H1_MCP = [bool]$HackeroneMcp
+$DO_CLAUDE = [bool]$Claude; $DO_AGENTS = [bool]$Agents; $DO_HERMES = [bool]$Hermes; $DO_ANTIGRAVITY = [bool]$AntiGravity; $DO_MCP = [bool]$BurpMcp; $DO_H1_MCP = [bool]$HackeroneMcp
 $NORMALIZE = [bool]$NormalizeFrontmatter; $DETECT = [bool]$All
-$DO_UNINSTALL = [bool]$Uninstall; $NO_PROFILE = [bool]$NoProfile
+$DO_UNINSTALL = [bool]$Uninstall; $NO_PROFILE = [bool]$NoProfile; $NO_CBH = [bool]$NoCbh
 $HAS_CLAUDE = $false; $HAS_OPENCODE = $false; $HAS_CODEX = $false; $HAS_HERMES = $false; $HAS_ANTIGRAVITY = $false
 
 # --- Uninstall ---------------------------------------------------------
 function Uninstall-Bundle {
-    if (-not (Test-Path -LiteralPath $Manifest)) {
-        Write-Host "No manifest at $Manifest -- nothing tracked to uninstall."
-        Write-Host "(Installed before manifests existed? See INSTALL.md for manual removal.)"
-        return
-    }
-    Write-Host "Uninstalling $BundleName using $Manifest"
-    $others = @(Get-ChildItem -LiteralPath $ManifestDir -Filter *.txt -File -ErrorAction SilentlyContinue |
-                Where-Object { $_.FullName -ne $Manifest })
-    $otherSets = foreach ($o in $others) {
-        ,(Get-Content -LiteralPath $o.FullName | Where-Object { $_ })
-    }
-    $extraRoots = @{
-        agents = (Join-Path $HOME '.agents')
-        hermes = (Join-Path $HOME '.hermes')
-        antigravity = (Join-Path $HOME '.gemini\config')
-    }
-    $trackedHarnesses = @($extraRoots.Keys | Where-Object {
-        Test-Path -LiteralPath (Join-Path $HarnessManifestDir $_) -PathType Leaf
-    })
-    $removed = 0; $kept = 0
-    foreach ($rel in (Get-Content -LiteralPath $Manifest | Where-Object { $_ })) {
-        $rel = $rel -replace '\r$', ''        # tolerate a CRLF manifest
-        # Only remove what the installer writes (#282): a corrupted `../precious`
-        # line must never reach Remove-Item -Recurse outside ~/.claude.
-        if ($rel -notmatch '^(skills|commands|scripts)/[A-Za-z0-9][A-Za-z0-9._-]*$' -or $rel -match '\.\.' -or $rel -match '[:\\]') {
-            Write-Host "! skipping unsafe manifest entry: $rel"
-            continue
+    if (Test-Path -LiteralPath $Manifest) {
+        Write-Host "Uninstalling $BundleName using $Manifest"
+        $others = @(Get-ChildItem -LiteralPath $ManifestDir -Filter *.txt -File -ErrorAction SilentlyContinue |
+                    Where-Object { $_.FullName -ne $Manifest })
+        $otherSets = foreach ($o in $others) {
+            ,(Get-Content -LiteralPath $o.FullName | Where-Object { $_ })
         }
-        $target = Join-Path $HOME ".claude\$rel"
-        $owned = $false
-        foreach ($s in $otherSets) { if ($s -contains $rel) { $owned = $true; break } }
-        if ($owned) { $kept++ } else {
-            if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue }
-            if ($rel -like 'skills/*') {
-                foreach ($label in $trackedHarnesses) {
-                    $extraTarget = Join-Path $extraRoots[$label] $rel
-                    if (Test-Path -LiteralPath $extraTarget) {
-                        Remove-Item -LiteralPath $extraTarget -Recurse -Force -ErrorAction SilentlyContinue
+        $extraRoots = @{
+            agents = (Join-Path $HOME '.agents')
+            hermes = (Join-Path $HOME '.hermes')
+            antigravity = (Join-Path $HOME '.gemini\config')
+        }
+        $trackedHarnesses = @($extraRoots.Keys | Where-Object {
+            Test-Path -LiteralPath (Join-Path $HarnessManifestDir $_) -PathType Leaf
+        })
+        $removed = 0; $kept = 0
+        foreach ($rel in (Get-Content -LiteralPath $Manifest | Where-Object { $_ })) {
+            $rel = $rel -replace '\r$', ''
+            if ($rel -notmatch '^(skills|commands|scripts)/[A-Za-z0-9][A-Za-z0-9._-]*$' -or $rel -match '\.\.' -or $rel -match '[:\\]') {
+                Write-Host "! skipping unsafe manifest entry: $rel"
+                continue
+            }
+            $target = Join-Path $HOME ".claude\$rel"
+            $owned = $false
+            foreach ($s in $otherSets) { if ($s -contains $rel) { $owned = $true; break } }
+            if ($owned) { $kept++ } else {
+                if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue }
+                if ($rel -like 'skills/*') {
+                    foreach ($label in $trackedHarnesses) {
+                        $extraTarget = Join-Path $extraRoots[$label] $rel
+                        if (Test-Path -LiteralPath $extraTarget) {
+                            Remove-Item -LiteralPath $extraTarget -Recurse -Force -ErrorAction SilentlyContinue
+                        }
                     }
                 }
+                $removed++
             }
-            $removed++
         }
+        foreach ($label in $trackedHarnesses) {
+            Remove-Item -LiteralPath (Join-Path $HarnessManifestDir $label) -Force -ErrorAction SilentlyContinue
+        }
+        Remove-Item -LiteralPath $Manifest -Force -ErrorAction SilentlyContinue
+        Write-Host "  + removed $removed legacy item(s); kept $kept still owned by another bundle"
+    } else {
+        Write-Host "No legacy ~\.claude manifest at $Manifest."
     }
-    foreach ($label in $trackedHarnesses) {
-        Remove-Item -LiteralPath (Join-Path $HarnessManifestDir $label) -Force -ErrorAction SilentlyContinue
-    }
-    Remove-Item -LiteralPath $Manifest -Force -ErrorAction SilentlyContinue
-    Write-Host "  + removed $removed item(s); kept $kept still owned by another bundle"
 
-    # Clean only the installer stanza in the current user's profiles.
-    $dotLine = '. "$HOME\.claude\scripts\hunt.ps1"'
-    $installerComment = '# Bug-bounty engagement scaffolding (Claude-BugHunter)'
+    if ((Get-Command agy -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath $PluginDir)) {
+        try { & agy plugin uninstall bughunter | Out-Null } catch {}
+    }
+    if (Test-Path -LiteralPath $PluginDir) {
+        Remove-Item -LiteralPath $PluginDir -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "  + removed Antigravity plugin dir $PluginDir"
+    }
+    if (Test-Path -LiteralPath (Join-Path $PluginScriptsDest 'hunt.ps1')) {
+        Remove-Item -LiteralPath (Join-Path $PluginScriptsDest 'hunt.ps1') -Force -ErrorAction SilentlyContinue
+    }
+
+    $dotLines = @('. "$HOME\.claude\scripts\hunt.ps1"', '. "$HOME\.gemini\config\bughunter\scripts\hunt.ps1"')
+    $installerComments = @('# Bug-bounty engagement scaffolding (Claude-BugHunter)', '# Bug-bounty engagement scaffolding (BugHunter)')
     $profiles = @(
         $PROFILE.CurrentUserCurrentHost,
         $PROFILE.CurrentUserAllHosts
     ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
     foreach ($p in $profiles) {
         $lines = (Get-Content -Raw -LiteralPath $p) -split "`r?`n"
-        if ($lines -ccontains $dotLine) {
+        if ($lines | Where-Object { $dotLines -ccontains $_ }) {
             $bak = "$p.bak"
             Copy-Item -LiteralPath $p -Destination $bak -Force
-            $filtered = $lines | Where-Object { $_ -cne $dotLine -and $_ -cne $installerComment }
+            $filtered = $lines | Where-Object { ($dotLines -cnotcontains $_) -and ($installerComments -cnotcontains $_) }
             Write-HuntFile $p ($filtered -join "`r`n")
             Write-Host "  + removed hunt.ps1 source line from $p (backup: $bak)"
         }
     }
-    Write-Host "Done. (Install backups remain under ~\.claude\install-backups\.)"
+    Write-Host 'Done.'
 }
 
 if ($DO_UNINSTALL) { Uninstall-Bundle; exit 0 }
 
 # --- --All: detect harnesses ------------------------------------------
 if ($DETECT) {
+    if ((Get-Command agy -ErrorAction SilentlyContinue) -or (Get-Command antigravity -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $HOME '.gemini\config'))) { $HAS_ANTIGRAVITY = $true }
     if ((Get-Command claude -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $HOME '.claude'))) { $HAS_CLAUDE = $true }
     if ((Get-Command opencode -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $HOME '.config\opencode'))) { $HAS_OPENCODE = $true }
     if ((Get-Command codex -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $HOME '.codex'))) { $HAS_CODEX = $true }
     if ((Get-Command hermes -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $HOME '.hermes'))) { $HAS_HERMES = $true }
-    if ((Get-Command antigravity -ErrorAction SilentlyContinue) -or (Get-Command agy -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $HOME '.gemini\config'))) { $HAS_ANTIGRAVITY = $true }
-    Write-Host "Detecting installed harnesses:"
-    if ($HAS_CLAUDE)      { Write-Host "  + Claude Code        -> ~\.claude\skills" }
-    if ($HAS_OPENCODE)    { Write-Host "  + OpenCode           -> reads ~\.claude\skills (MCP wired separately)" }
-    if ($HAS_CODEX)       { Write-Host "  + Codex CLI          -> ~\.agents\skills" }
-    if ($HAS_HERMES)      { Write-Host "  + Hermes Agent       -> ~\.hermes\skills" }
-    if ($HAS_ANTIGRAVITY) { Write-Host "  + Google AntiGravity -> ~\.gemini\config\skills" }
-    if (-not ($HAS_OPENCODE -or $HAS_CODEX -or $HAS_HERMES -or $HAS_ANTIGRAVITY)) {
-        Write-Host "  (only Claude Code detected -- installing there. Force others with -Agents / -Hermes / -AntiGravity.)"
-    }
+    Write-Host 'Detecting installed harnesses:'
+    if ($HAS_ANTIGRAVITY) { Write-Host "  + Antigravity        -> $PluginDir (native plugin)" }
+    if ($HAS_CLAUDE)      { Write-Host '  + Claude Code        -> ~\.claude\skills' }
+    if ($HAS_OPENCODE)    { Write-Host '  + OpenCode           -> reads ~\.claude\skills (MCP wired separately)' }
+    if ($HAS_CODEX)       { Write-Host '  + Codex CLI          -> ~\.agents\skills' }
+    if ($HAS_HERMES)      { Write-Host '  + Hermes Agent       -> ~\.hermes\skills' }
     Write-Host ''
-    if ($HAS_CODEX)       { $DO_AGENTS = $true }
-    if ($HAS_HERMES)      { $DO_HERMES = $true }
-    if ($HAS_ANTIGRAVITY) { $DO_ANTIGRAVITY = $true }
+    if ($HAS_CLAUDE -or $HAS_OPENCODE) { $DO_CLAUDE = $true }
+    if ($HAS_CODEX)                    { $DO_AGENTS = $true }
+    if ($HAS_HERMES)                   { $DO_HERMES = $true }
 }
 
 if (-not (Test-Path -LiteralPath $SkillsSource -PathType Container)) {
@@ -278,38 +272,33 @@ if (-not (Test-Path -LiteralPath $SkillsSource -PathType Container)) {
 }
 $skillCount = (Get-ChildItem -LiteralPath $SkillsSource -Directory).Count
 
-# --- Claude Code (always): skills + commands + hunt.ps1 ----------------
-Write-Host "Installing Claude-BugHunter bundle from $RepoDir"
-if ($DO_AGENTS -or $DO_HERMES -or $DO_ANTIGRAVITY) { Write-Host "(multi-harness mode)" }
+Write-Host "Installing BugHunter from $RepoDir"
 Write-Host ''
 
-Install-Skills (Join-Path $HOME '.claude\skills') 'skills'
-
-# commands -> ~/.claude/commands
-if (Test-Path -LiteralPath $CommandsSrc) {
-    $cmdDest = Join-Path $HOME '.claude\commands'
-    if (-not (Test-Path -LiteralPath $cmdDest)) { New-Item -ItemType Directory -Force -Path $cmdDest | Out-Null }
-    Write-Host "Commands ->  $cmdDest   (Claude Code only)"
-    foreach ($f in (Get-ChildItem -LiteralPath $CommandsSrc -Filter *.md -File)) {
-        $dst = Join-Path $cmdDest $f.Name
-        if (Test-Path -LiteralPath $dst) {
-            if (Test-FilesEqual $f.FullName $dst) { continue }
-            $bk = Get-BackupDir 'commands'
-            Move-Item -LiteralPath $dst (Join-Path $bk $f.Name) -Force
-        }
-        Copy-Item -LiteralPath $f.FullName -Destination $dst -Force
+# --- 1. Native Antigravity Plugin -------------------------------------
+if (Get-Command agy -ErrorAction SilentlyContinue) {
+    Write-Host "Antigravity Plugin -> $PluginDir"
+    & agy plugin install $RepoDir
+    Write-Host "  + Installed native Antigravity plugin 'bughunter' ($skillCount skills)"
+} else {
+    Write-Host "Antigravity CLI ('agy') not found -- copying plugin directory to $PluginDir"
+    if (Test-Path -LiteralPath $PluginDir) { Remove-Item -LiteralPath $PluginDir -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PluginDir) | Out-Null
+    Copy-Item -LiteralPath $RepoDir -Destination $PluginDir -Recurse -Force
+    foreach ($skipDir in '.git', 'recon', '.mock') {
+        $p = Join-Path $PluginDir $skipDir
+        if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
     }
-    Write-Host "  + commands installed"
-    Write-Host ''
+    Write-Host "  + Copied plugin files to $PluginDir"
 }
+Write-Host ''
 
-# hunt.ps1 -> ~/.claude/scripts + profile wiring
-if (-not (Test-Path -LiteralPath $ScriptsDest)) { New-Item -ItemType Directory -Force -Path $ScriptsDest | Out-Null }
-Copy-Item -LiteralPath $HuntSrc -Destination (Join-Path $ScriptsDest 'hunt.ps1') -Force
-Write-Host "  + Installed hunt command at $(Join-Path $ScriptsDest 'hunt.ps1')"
+# --- 2. hunt.ps1 + PowerShell profile wiring --------------------------
+if (-not (Test-Path -LiteralPath $PluginScriptsDest)) { New-Item -ItemType Directory -Force -Path $PluginScriptsDest | Out-Null }
+Copy-Item -LiteralPath $HuntSrc -Destination (Join-Path $PluginScriptsDest 'hunt.ps1') -Force
+Write-Host "  + Installed hunt command at $(Join-Path $PluginScriptsDest 'hunt.ps1')"
 
-# Profile wiring (equivalent of appending to .zshrc/.bashrc).
-$dotLine = '. "$HOME\.claude\scripts\hunt.ps1"'
+$dotLine = '. "$HOME\.gemini\config\bughunter\scripts\hunt.ps1"'
 if ($NO_PROFILE) {
     Write-Host "  -NoProfile: leaving your PowerShell profile untouched. To enable the 'hunt' command,"
     Write-Host "    add this one line to your `$PROFILE yourself:"
@@ -325,7 +314,7 @@ if ($NO_PROFILE) {
         }
     }
     if ($needLine) {
-        $new = "# Bug-bounty engagement scaffolding (Claude-BugHunter)`r`n$dotLine`r`n"
+        $new = "# Bug-bounty engagement scaffolding (BugHunter)`r`n$dotLine`r`n"
         if (Test-Path -LiteralPath $prof) {
             Add-Content -LiteralPath $prof -Value "`r`n$new" -Encoding UTF8
         } else {
@@ -337,20 +326,38 @@ if ($NO_PROFILE) {
         Write-Host "  + hunt.ps1 already dot-sourced from $prof"
     }
 }
+
+# --- 3. cbh CLI via uv / pip ------------------------------------------
+if (-not $NO_CBH) {
+    if (Get-Command uv -ErrorAction SilentlyContinue) {
+        & uv tool install --force --editable $RepoDir --with requests
+        Write-Host "  + Installed 'cbh' CLI via uv tool install"
+    } else {
+        $py = Get-Python
+        if ($py) {
+            $pyExe = $py[0]
+            $pyArgs = @($py | Select-Object -Skip 1) + @('-m', 'pip', 'install', '--user', '--editable', $RepoDir)
+            try { & $pyExe $pyArgs; Write-Host "  + Installed 'cbh' CLI via pip" } catch {
+                Write-Host "  ! Could not install 'cbh' via pip -- use python -m cbh.cli"
+            }
+        }
+    }
+}
 Write-Host ''
 
-# --- write install manifest -------------------------------------------
-if (-not (Test-Path -LiteralPath $ManifestDir)) { New-Item -ItemType Directory -Force -Path $ManifestDir | Out-Null }
-$entries = @()
-foreach ($d in (Get-ChildItem -LiteralPath $SkillsSource -Directory)) { $entries += "skills/$($d.Name)" }
-if (Test-Path -LiteralPath $CommandsSrc) {
-    foreach ($f in (Get-ChildItem -LiteralPath $CommandsSrc -Filter *.md -File)) { $entries += "commands/$($f.Name)" }
+# --- 4. Optional Claude Code flat install -----------------------------
+if ($DO_CLAUDE) {
+    Install-Skills (Join-Path $HOME '.claude\skills') 'skills'
+    if (-not (Test-Path -LiteralPath $ScriptsDest)) { New-Item -ItemType Directory -Force -Path $ScriptsDest | Out-Null }
+    Copy-Item -LiteralPath $HuntSrc -Destination (Join-Path $ScriptsDest 'hunt.ps1') -Force
+    if (-not (Test-Path -LiteralPath $ManifestDir)) { New-Item -ItemType Directory -Force -Path $ManifestDir | Out-Null }
+    $entries = @()
+    foreach ($d in (Get-ChildItem -LiteralPath $SkillsSource -Directory)) { $entries += "skills/$($d.Name)" }
+    $entries += 'scripts/hunt.ps1'
+    Write-HuntFile $Manifest (($entries -join "`n") + "`n")
+    Write-Host "  + Install manifest ($($entries.Count) entries) -> $Manifest"
+    Write-Host ''
 }
-$entries += 'scripts/hunt.ps1'
-Write-HuntFile $Manifest (($entries -join "`n") + "`n")
-Write-Host "  + Install manifest ($($entries.Count) entries) -> $Manifest"
-Write-Host "    Uninstall later with:  pwsh ./scripts/install.ps1 -Uninstall"
-Write-Host ''
 
 # --- extra harness targets (skills only) ------------------------------
 function Record-Harness([string] $Label) {
@@ -455,19 +462,15 @@ if ($DO_MCP -or $DO_H1_MCP) {
 }
 
 # --- summary -----------------------------------------------------------
-Write-Host "============================================"
-Write-Host "+ Install complete"
-Write-Host "============================================"
+Write-Host '============================================'
+Write-Host '+ BugHunter install complete'
+Write-Host '============================================'
 Write-Host ''
-Write-Host "Claude Code:        $(Join-Path $HOME '.claude\skills')  (+ commands, hunt.ps1)"
+Write-Host "Antigravity plugin: $PluginDir  ($skillCount skills, 3 agents, rule, HackerOne MCP)"
+if ($DO_CLAUDE)      { Write-Host "Claude Code:        $(Join-Path $HOME '.claude\skills')  (+ hunt.ps1)" }
 if ($DO_AGENTS)      { Write-Host "Codex+OpenCode:     $(Join-Path $HOME '.agents\skills')" }
 if ($DO_HERMES)      { Write-Host "Hermes Agent:       $(Join-Path $HOME '.hermes\skills')" }
-if ($DO_ANTIGRAVITY) { Write-Host "Google AntiGravity: $(Join-Path $HOME '.gemini\config\skills')" }
+if ($DO_ANTIGRAVITY) { Write-Host "Flat AGY skills:    $(Join-Path $HOME '.gemini\config\skills')" }
 if ($BackupDest -and (Test-Path -LiteralPath $BackupDest)) { Write-Host "Backups:            $BackupDest  (outside loading paths)" }
 Write-Host ''
-if (-not $DETECT -and -not $DO_AGENTS -and -not $DO_HERMES -and -not $DO_ANTIGRAVITY) {
-    Write-Host "Other harnesses?  pwsh ./scripts/install.ps1 -All   (auto-detects Codex / OpenCode / Hermes / AntiGravity)"
-    Write-Host "See also: docs/multi-harness.md"
-}
-Write-Host ''
-Write-Host "Next: open a new PowerShell window (or '. `$PROFILE') and try:  hunt acme-test"
+Write-Host "Try:  hunt acme-test   |   cbh --help   |   agy plugin list"

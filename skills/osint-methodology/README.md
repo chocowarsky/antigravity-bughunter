@@ -48,11 +48,12 @@ Highlights:
 ## Loading
 
 ```bash
-# Local Claude Code install
-cp SKILL.md ~/.claude/skills/osint-methodology/SKILL.md
+# Local Antigravity install (standalone skill)
+mkdir -p ~/.gemini/config/skills/osint-methodology
+cp SKILL.md ~/.gemini/config/skills/osint-methodology/SKILL.md
 
-# Or attach to a Claude.ai project / Claude API system prompt
-# (paste contents of SKILL.md as project knowledge)
+# Or install the full BugHunter plugin:
+# agy plugin install https://github.com/chocowarsky/antigravity-bughunter
 ```
 
 The full content lives in this `SKILL.md` (or in `docs/full-skills/osint-methodology.SKILL.full.md` if this file is the structured-outline variant — see repo root for sync instructions).

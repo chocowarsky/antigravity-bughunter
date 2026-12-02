@@ -3,14 +3,14 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "claude-bughunter"
+name = "antigravity-bughunter"
 version = "2.1.0"
-description = "cbh — terminal-native recon/classify/triage/report runner for the Claude-BugHunter skill bundle"
+description = "cbh — terminal-native recon/classify/triage/report runner for the Antigravity BugHunter skill bundle"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
-authors = [{ name = "Sachin Sharma" }]
-keywords = ["security", "bug-bounty", "recon", "claude", "pentest"]
+authors = [{ name = "Sachin Sharma" }, { name = "chocowarsky" }]
+keywords = ["security", "bug-bounty", "recon", "antigravity", "pentest"]
 dependencies = []
 
 [project.optional-dependencies]
@@ -18,8 +18,8 @@ dependencies = []
 http = ["requests"]
 
 [project.urls]
-Homepage = "https://github.com/elementalsouls/Claude-BugHunter"
-Documentation = "https://github.com/elementalsouls/Claude-BugHunter/blob/main/docs/cbh-cli.md"
+Homepage = "https://github.com/chocowarsky/antigravity-bughunter"
+Documentation = "https://github.com/chocowarsky/antigravity-bughunter/blob/main/docs/cbh-cli.md"
 
 [project.scripts]
 cbh = "cbh.cli:main"

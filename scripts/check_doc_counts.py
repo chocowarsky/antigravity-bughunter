@@ -30,7 +30,6 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS_DIR = os.path.join(REPO, "skills")
-COMMANDS_DIR = os.path.join(REPO, "commands")
 
 
 def count_skills():
@@ -45,7 +44,19 @@ def count_skills():
 
 
 def count_commands():
-    return len([f for f in os.listdir(COMMANDS_DIR) if f.endswith(".md")])
+    count = 0
+    for d in sorted(os.listdir(SKILLS_DIR)):
+        p = os.path.join(SKILLS_DIR, d, "SKILL.md")
+        if not os.path.isfile(p):
+            continue
+        with open(p, encoding="utf-8") as fh:
+            head = fh.read(1500)
+        if re.search(r'^sources:\s*"?bughunter-command"?\s*$', head, re.MULTILINE):
+            count += 1
+    # `/web3-audit` was merged into `skills/web3-audit/` with command-workflow reference.
+    if os.path.isfile(os.path.join(SKILLS_DIR, "web3-audit", "references", "command-workflow.md")):
+        count += 1
+    return count
 
 
 def read(path):
@@ -56,42 +67,34 @@ def read(path):
 # (file, regex with one capture group per checked number, key or tuple of keys
 # into the `actual` dict, human label for error messages)
 CHECKS = [
-    ("README.md", r"\*\*(\d+) skills\*\* · 16 slash commands", "total", "hero line skill count"),
-    ("README.md", r"skills\*\* · (\d+) slash commands ·", "commands", "hero line command count"),
+    ("README.md", r"\*\*(\d+) skills\*\* \(85 core domain \+ 15 workflow commands\) · (\d+) slash commands", ("total", "commands"), "hero line skill & command count"),
     ("README.md", r"\| (\d+) skills \+ (\d+) slash commands \|", ("total", "commands"), "install-path comparison table"),
     ("README.md", r"\*\*(\d+) skills\*\*, auto-loaded", "total", "'What's inside' intro"),
     ("README.md", r"(\d+) `hunt-\*` skills curated from", "hunt", "'Hunt webapps' bullet"),
-    ("README.md", r"Also ships \*\*(\d+) slash commands\*\*", "commands", "documentation table footer"),
+    ("README.md", r"Ships \*\*(\d+) slash commands\*\*", "commands", "documentation table footer"),
     ("README.md", r"\(8 of (\d+) skills \+ (\d+) slash commands\)", ("total", "commands"), "vendored-foundation credit"),
     ("SECURITY.md", r"installing (\d+) `SKILL\.md` files", "total", "supply-chain-trust intro"),
-    ("USAGE.md", r"the (\d+)-skill Claude-BugHunter bundle", "total", "doc intro"),
-    ("USAGE.md", r"copies (\d+) skills \+ (\d+) commands into Claude Code", ("total", "commands"), "quickstart code block"),
+    ("USAGE.md", r"the (\d+)-skill Antigravity BugHunter bundle", "total", "doc intro"),
+    ("USAGE.md", r"installs (\d+) skills \+ (\d+) command workflows", ("total", "commands"), "quickstart code block"),
     ("USAGE.md", r"(\d+) `hunt-\*` skills \+ \d+ enterprise-platform skills", "hunt", "phase-3 architecture table row"),
     ("USAGE.md", r"### Hunt — (\d+) per-class web skills", "hunt", "skill-inventory section header"),
     ("USAGE.md", r"installs all (\d+) skills, (\d+) commands", ("total", "commands"), "setup-for-someone-new summary"),
-    ("INSTALL.md", r"All (\d+) skills →", "total", "what-gets-installed list"),
+    ("INSTALL.md", r"containing all (\d+) skills →", "total", "what-gets-installed list"),
     ("docs/skills.md", r"All \*\*(\d+) skills\*\* in the bundle", "total", "catalog intro"),
     ("docs/skills.md", r"## Hunt — web app vuln classes \((\d+)\)", "hunt", "catalog Hunt section header"),
     ("docs/credits.md", r"\| \*\*Total\*\* \| (\d+) skills \+ (\d+) commands \|", ("total", "commands"), "credits breakdown total row"),
-    ("docs/architecture.md", r"(\d+) skills mapped to 6 phases", "total", "doc intro"),
+    ("docs/architecture.md", r"(\d+) skills \(85 core domain skills \+ 15 workflow command skills\) mapped to 6 phases", "total", "doc intro"),
     ("docs/architecture.md", r"a (\d+)-skill `hunt-\*` sub-stack", "hunt", "doc intro"),
-    ("docs/architecture.md", r"Of (\d+) skills: \d+ original", "total", "source-breakdown sentence"),
+    ("docs/architecture.md", r"Of (\d+) skills: 57 original core", "total", "source-breakdown sentence"),
     ("docs/architecture.md", r"\*\*(\d+) `hunt-\*` skills\*\* \| original \+ community", "hunt", "phase-3 detail table"),
-    # --- plugin manifests, banner, and the Pages site: these assert the counts too,
-    #     and used to drift silently because nothing checked them (banner COMMANDS
-    #     stat was stale at 15 while the rest said 16). Added so a count bump that
-    #     misses any of them fails CI instead of becoming a bug report. ---
-    (".claude-plugin/marketplace.json", r'"(\d+)-skill bug-hunting', "total", "marketplace.json description skill count"),
-    (".claude-plugin/marketplace.json", r"(\d+) hunt-\* web/vuln-class", "hunt", "marketplace.json hunt count"),
-    (".claude-plugin/marketplace.json", r"(\d+) slash commands", "commands", "marketplace.json command count"),
-    (".claude-plugin/plugin.json", r'"(\d+)-skill bug-hunting', "total", "plugin.json description skill count"),
-    (".claude-plugin/plugin.json", r"(\d+) hunt-\* web/vuln-class", "hunt", "plugin.json hunt count"),
-    (".claude-plugin/plugin.json", r"(\d+) slash commands included", "commands", "plugin.json command count"),
-    ("docs/_config.yml", r"operator\. (\d+) skills,", "total", "_config.yml site-description skill count"),
+    ("plugin.json", r"(\d+) skills \(85 core", "total", "plugin.json description skill count"),
+    ("plugin.json", r"(\d+) hunt-\* modules", "hunt", "plugin.json hunt count"),
+    ("plugin.json", r"(\d+) slash commands", "commands", "plugin.json command count"),
+    ("docs/_config.yml", r"operator stack\. (\d+) skills,", "total", "_config.yml site-description skill count"),
     ("docs/index.md", r"\*\*(\d+) skills\*\* across recon", "total", "docs/index.md intro skill count"),
     ("docs/index.md", r"across recon, (\d+) web-app vuln-class", "hunt", "docs/index.md hunt count"),
     ("docs/multi-harness.md", r"The (\d+) skills are plain", "total", "multi-harness.md intro skill count"),
-    ("docs/multi-harness.md", r"The \*\*(\d+) skills\*\* \(payloads", "total", "multi-harness.md port-note skill count"),
+    ("docs/multi-harness.md", r"All \*\*(\d+) skills\*\* \(payloads", "total", "multi-harness.md port-note skill count"),
     ("docs/multi-harness.md", r"all (\d+) skills still work", "total", "multi-harness.md caveat skill count"),
     ("assets/banner-v2.svg", r">(\d+) Agent Skills for bug hunting", "total", "banner subtitle skill count"),
     ("assets/banner-v2.svg", r'x="147"[^>]*class="red">(\d+)</text>', "total", "banner SKILLS stat"),

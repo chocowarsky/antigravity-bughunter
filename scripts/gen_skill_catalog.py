@@ -18,8 +18,15 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS_DIR = os.path.join(REPO, "skills")
 OUT = os.path.join(REPO, "docs", "skills.md")
 
+COMMAND_SKILLS = {
+    "autopilot", "chain", "hunt", "intel", "memory-gc", "pickup", "recon",
+    "recon-diff", "remember", "report", "scope", "surface", "token-scan",
+    "triage", "validate",
+}
+
 # Grouping by name prefix / known membership. Order defines section order.
 GROUPS = [
+    ("Slash-command workflows", lambda n: n in COMMAND_SKILLS),
     ("Hunt — web app vuln classes", lambda n: n.startswith("hunt-")),
     ("Enterprise platform attack", lambda n: n in {
         "m365-entra-attack", "okta-attack", "cloud-iam-deep", "vmware-vcenter-attack",

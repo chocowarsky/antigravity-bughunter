@@ -1,0 +1,30 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "bughunter",
+  "displayName": "BugHunter",
+  "version": "2.1.0",
+  "description": "Bug-hunting and external red-team bundle for Antigravity: 100 skills (85 core + 15 command workflows), 58 hunt-* modules, 16 slash commands, 3 agents, HackerOne MCP, and deterministic scope/recon tooling.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Run /scope and /recon on my authorized target domain and rank the attack surface",
+    "Run /hunt on this in-scope endpoint to fingerprint the stack and test for vulnerabilities",
+    "Run /triage on my finding draft with the 7-Question Gate before generating a /report"
+  ],
+  "author": {
+    "name": "Sachin Sharma (upstream) / chocowarsky (Antigravity port)",
+    "url": "https://github.com/chocowarsky"
+  },
+  "homepage": "https://github.com/chocowarsky/antigravity-bughunter",
+  "repository": "https://github.com/chocowarsky/antigravity-bughunter",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "bug-bounty",
+    "red-team",
+    "pentest",
+    "recon",
+    "osint",
+    "hackerone",
+    "burp"
+  ]
+}

@@ -268,3 +268,31 @@ class ScopePaginationTests(unittest.TestCase):
         self.assertEqual(r["scope_total"], 102)
         self.assertEqual(r["scope_returned"], 102)
         self.assertTrue(any(s["asset_identifier"] == "deny.example.com" for s in r["out_of_scope"]))
+
+
+class EnvFileCredentialsTests(unittest.TestCase):
+    def test_reads_credentials_from_plugin_data_env_file(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            env_path = Path(tmp) / "hackerone.env"
+            env_path.write_text(
+                "# optional private creds\n"
+                "HACKERONE_API_USERNAME=alice\n"
+                'HACKERONE_API_TOKEN="tok_123"\n',
+                encoding="utf-8",
+            )
+            env = dict(NO_CREDS, BUGHUNTER_PLUGIN_DATA=tmp)
+            with patch.dict(os.environ, env, clear=True):
+                self.assertEqual(h1._credentials(), ("alice", "tok_123"))
+                names = [s["name"] for s, _ in h1._tools()]
+                self.assertEqual(len(names), 7)
+
+    def test_missing_env_file_stays_keyless(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(NO_CREDS, HOME=tmp, BUGHUNTER_PLUGIN_DATA=tmp)
+            with patch.dict(os.environ, env, clear=True):
+                self.assertIsNone(h1._credentials())
+                names = [s["name"] for s, _ in h1._tools()]
+                self.assertEqual(len(names), 4)

@@ -2,57 +2,57 @@
 title: Home
 layout: home
 nav_order: 1
-description: A Claude Code skill bundle that turns Claude into a senior bug-hunting researcher and external red-team operator.
+description: An Antigravity-native skill bundle (100 skills) for bug hunting and external red-team operations.
 permalink: /
 ---
 
 <!-- The landing page is rendered by docs/_layouts/home.html (bespoke hero).
      The content below is a no-JS / crawler fallback only. -->
 
-# claude-bughunter
+# antigravity-bughunter (`bughunter`)
 {: .fs-9 }
 
-A drop-in [Claude Code skill](https://docs.claude.com/en/docs/claude-code/skills)
-bundle that makes Claude behave like a senior bug-hunting researcher or red-team
-operator — it knows the techniques, the chain templates, the VRT mappings, the
-platform CVE chains, and the hygiene, and it stays in scope.
+An Antigravity-native bug-hunting plugin and [Agent Skills](https://github.com/chocowarsky/antigravity-bughunter)
+bundle (ported from `elementalsouls/Claude-BugHunter`) — it knows the techniques,
+the chain templates, the VRT mappings, the platform CVE chains, and the hygiene,
+and it stays in scope.
 {: .fs-6 .fw-300 }
 
 [Get started](#quickstart){: .btn .btn-primary .mr-2 }
 [Browse the skill catalog](./skills.html){: .btn }
-[View on GitHub](https://github.com/elementalsouls/Claude-BugHunter){: .btn }
+[View on GitHub](https://github.com/chocowarsky/antigravity-bughunter){: .btn }
 
 ---
 
 ## What you get
 
-- **85 skills** across recon, 58 web-app vuln-class + framework skills, enterprise
-  platform attack, red-team tradecraft, and reporting — all **auto-loading by topic**,
-  no invocation by name.
+- **100 skills** across recon, 58 web-app vuln-class + framework skills, 15 slash-command
+  workflow skills (16 commands total), enterprise platform attack, red-team tradecraft,
+  and reporting — all **auto-loading by topic**.
 - **681 disclosed-report patterns** curated from public HackerOne reports — 608 now individually cited & auditable.
 - **Enterprise attack matrices** — M365/Entra, Okta, SharePoint, vCenter, SSL-VPN,
   Android APK, supply-chain — with current 2024–2026 CVE chains.
 - **Reporting + validation** — 7-Question Gate, VRT mapping, evidence hygiene,
   and a client-facing red-team deliverable format.
-- **Burp MCP integration** and an engagement-folder scaffold.
+- **Native agents (`bughunter`, `hunt-worker`, `triage-validator`), HackerOne MCP, Burp MCP support, `cbh`, and `hunt`.**
 
 ## Quickstart
 
 ```bash
-# macOS / Linux — clone and install into ~/.claude/
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+# macOS / Linux — install native Antigravity plugin + cbh + hunt CLI
+git clone https://github.com/chocowarsky/antigravity-bughunter.git
+cd antigravity-bughunter
 bash scripts/install.sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/chocowarsky/antigravity-bughunter.git
+cd antigravity-bughunter
 pwsh ./scripts/install.ps1
 ```
 
-Then open Claude Code and describe what you're testing in plain English —
+Then open Antigravity and describe what you're testing in plain English —
 the relevant skill loads automatically:
 
 ```

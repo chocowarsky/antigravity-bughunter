@@ -20,7 +20,7 @@ import run_eval_ps_auto as AUTO       # noqa: E402  (reuse ps_login, launch_lab,
 from oracle_portswigger import ps_solved  # noqa: E402
 
 
-def do_run(lab, url, cond, model, max_turns, timeout):
+def do_run(lab, url, cond, model, max_turns, timeout, backend="agy"):
     base = {"lab": lab["key"], "class": lab.get("class"), "condition": cond, "instance": url}
     pre, ok = ps_solved(url)
     if not ok:
@@ -28,7 +28,7 @@ def do_run(lab, url, cond, model, max_turns, timeout):
     if pre:
         return {**base, "solved": None, "skipped": "pre-solved"}
     r = RE.run_agent(RE.build_task(lab["objective"], url, AUTO.TARGET_DESC),
-                     cond == "skills", model, max_turns, timeout)
+                     cond == "skills", model, max_turns, timeout, backend=backend)
     time.sleep(2)
     post, post_ok = ps_solved(url)
     return {**base, "solved": post if post_ok else None, "oracle_ok": post_ok, **r}
@@ -39,7 +39,8 @@ def main():
     ap.add_argument("--labs", default=os.path.join(AUTO.EVAL, "ps_labs.json"))
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--conditions", default="baseline,skills")
-    ap.add_argument("--model", default="claude-sonnet-4-6")
+    ap.add_argument("--backend", choices=["agy", "claude"], default="agy")
+    ap.add_argument("--model", default=None)
     ap.add_argument("--max-turns", type=int, default=60)
     ap.add_argument("--timeout", type=int, default=600)
     ap.add_argument("--parallel", type=int, default=3)
@@ -85,7 +86,7 @@ def main():
     if "baseline" in conds:
         print("-- baseline phase --", flush=True)
         with ThreadPoolExecutor(max_workers=a.parallel) as ex:
-            futs = {ex.submit(do_run, lab, url, "baseline", a.model, a.max_turns, a.timeout): lab["key"]
+            futs = {ex.submit(do_run, lab, url, "baseline", a.model, a.max_turns, a.timeout, a.backend): lab["key"]
                     for lab, url in launched}
             for f in as_completed(futs):
                 rec = f.result(); record(rec); base[rec["lab"]] = rec
@@ -95,7 +96,7 @@ def main():
                 if "baseline" in conds else launched)
         print(f"-- skills phase ({len(todo)} lab(s) where baseline failed) --", flush=True)
         with ThreadPoolExecutor(max_workers=a.parallel) as ex:
-            futs = {ex.submit(do_run, lab, url, "skills", a.model, a.max_turns, a.timeout): lab["key"]
+            futs = {ex.submit(do_run, lab, url, "skills", a.model, a.max_turns, a.timeout, a.backend): lab["key"]
                     for lab, url in todo}
             for f in as_completed(futs):
                 record(f.result())

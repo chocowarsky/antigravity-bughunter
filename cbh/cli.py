@@ -52,13 +52,14 @@ from pathlib import Path
 from typing import Iterable
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SKILLS_DIR = REPO_ROOT / "skills"
-REPORTS_DIR = REPO_ROOT / "docs" / "disclosed-reports"
+_PLUGIN_ROOT = Path.home() / ".gemini" / "config" / "plugins" / "bughunter"
+SKILLS_DIR = (REPO_ROOT / "skills") if (REPO_ROOT / "skills").is_dir() else (_PLUGIN_ROOT / "skills")
+REPORTS_DIR = (REPO_ROOT / "docs" / "disclosed-reports") if (REPO_ROOT / "docs" / "disclosed-reports").is_dir() else (_PLUGIN_ROOT / "docs" / "disclosed-reports")
 
-# Clone mode = the live repo is present (skills/ on disk). Otherwise we're
-# pip-installed and fall back to the bundled cbh/data/skill_index.json.
-CLONE_MODE = SKILLS_DIR.is_dir() and any(SKILLS_DIR.iterdir()) if SKILLS_DIR.exists() else False
-REPO_URL = "https://github.com/elementalsouls/Claude-BugHunter"
+# Clone mode = the live repo is present (skills/ inside REPO_ROOT). Otherwise we're
+# pip/uv-installed and fall back to the Antigravity plugin dir or bundled index.
+CLONE_MODE = (REPO_ROOT / "skills").is_dir() and any((REPO_ROOT / "skills").iterdir()) if (REPO_ROOT / "skills").exists() else False
+REPO_URL = "https://github.com/chocowarsky/antigravity-bughunter"
 
 _BUNDLED_INDEX: dict | None = None
 
@@ -404,7 +405,7 @@ def cmd_recon(args: argparse.Namespace) -> int:
     say(f"  HTTP-live:         {len(live)}")
     say(f"  Output:            {out_dir}")
     say()
-    say(f"  Next: {color('cbh classify <url>', 'bold')} for fast pattern-match, or {color('/hunt <target>', 'bold')} in Claude Code for full LLM-driven hunting")
+    say(f"  Next: {color('cbh classify <url>', 'bold')} for fast pattern-match, or {color('/hunt <target>', 'bold')} in Antigravity for full LLM-driven hunting")
     return 0
 
 
@@ -514,8 +515,8 @@ def load_skill_descriptions() -> dict[str, str]:
     """Read the `description:` frontmatter of each SKILL.md."""
     if SKILL_DESC_CACHE:
         return SKILL_DESC_CACHE
-    if not CLONE_MODE:
-        # Installed mode: read descriptions from the bundled index.
+    if not SKILLS_DIR.is_dir():
+        # Installed mode without plugin skills dir: read from the bundled index.
         SKILL_DESC_CACHE.update(_bundled_index().get("skills", {}))
         return SKILL_DESC_CACHE
     for skill_dir in SKILLS_DIR.iterdir():
@@ -639,7 +640,7 @@ def cmd_classify(args: argparse.Namespace) -> int:
     say(f"  3. Apply OOB-Or-It-Didn't-Happen Gate before claiming success")
     say(f"  4. {color('cbh triage <finding.md>', 'bold')} once you have a candidate finding")
     say()
-    say(color("Need richer context? In a Claude Code conversation:", "dim"))
+    say(color("Need richer context? In an Antigravity conversation:", "dim"))
     say(color(f"   /hunt <url>     — full hunt-dispatch routing with LLM judgment", "dim"))
     say(color(f"   /chain          — build A→B→C exploit chains", "dim"))
     return 0
@@ -960,15 +961,14 @@ def cmd_report(args: argparse.Namespace) -> int:
 # surface — consume a recon manifest, print the ranked surface
 # ============================================================
 def _load_diff_engine():
-    """engine/diff.py is a flat script (not packaged with cbh) — only available in
-    clone mode. Returns the imported module, or None if unavailable."""
-    engine_dir = REPO_ROOT / "engine"
-    if not (engine_dir / "diff.py").is_file():
-        return None
-    if str(engine_dir) not in sys.path:
-        sys.path.insert(0, str(engine_dir))
-    import diff as diff_engine  # noqa: PLC0415 (lazy, clone-mode-only import)
-    return diff_engine
+    """Load engine/diff.py from repo checkout or installed Antigravity plugin."""
+    for engine_dir in (REPO_ROOT / "engine", _PLUGIN_ROOT / "engine"):
+        if (engine_dir / "diff.py").is_file():
+            if str(engine_dir) not in sys.path:
+                sys.path.insert(0, str(engine_dir))
+            import diff as diff_engine  # noqa: PLC0415 (lazy, clone/plugin-only import)
+            return diff_engine
+    return None
 
 
 def _resolve_recon_manifest(target: str, explicit_manifest: str | None) -> tuple[Path | None, str | None]:
@@ -1106,7 +1106,7 @@ def cmd_surface(args: argparse.Namespace) -> int:
     if idf:
         say(color(f"  identity fabric: {', '.join(idf.keys())}", "cyan"))
     say()
-    say(f"  Next: {color('/hunt ' + target, 'bold')} in Claude Code, "
+    say(f"  Next: {color('/hunt ' + target, 'bold')} in Antigravity, "
         f"or {color('cbh classify <url>', 'bold')} for a single URL")
     return 0
 
@@ -1190,10 +1190,10 @@ def main() -> int:
             pass
     parser = argparse.ArgumentParser(
         prog="cbh",
-        description=("claude-bughunter CLI — terminal-native deterministic runner.\n"
-                     "SECONDARY interface; slash commands (/hunt, /recon, /triage, /report) "
-                     "in Claude Code are PRIMARY. Use cbh for CI/CD, scripted runs, "
-                     "deterministic verification, or when not in a Claude Code session."),
+        description=("antigravity-bughunter CLI — terminal-native deterministic runner.\n"
+                     "SECONDARY interface; slash commands (/hunt, /recon, /recon-diff, /triage, /report) "
+                     "in Antigravity are PRIMARY. Use cbh for CI/CD, scripted runs, "
+                     "deterministic verification, or when not in an Antigravity session."),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=textwrap.dedent("""\
             Examples:
@@ -1205,7 +1205,7 @@ def main() -> int:
               cbh scope import h1:acme -o ~/Targets/acme/scope.md
 
             For LLM-driven hunting with full skill context, use the slash commands
-            inside Claude Code: /hunt /recon /triage /report /validate /chain /autopilot
+            inside Antigravity: /hunt /recon /recon-diff /triage /report /validate /chain /autopilot
             See docs/cbh-cli.md for the "when to use which" matrix.
             """),
     )

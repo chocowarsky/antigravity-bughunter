@@ -7,7 +7,7 @@ known finding, or re-testing a vuln_class that never pays off on this tech stack
 Capture is harvested from the engine's own state; skip is gated (off unless the
 engine passes use_memory, i.e. token-saving modes only).
 
-Storage (~/.claude/bughunter/memory/, override BUGHUNTER_MEMORY_DIR):
+Storage (~/.gemini/config/bughunter/memory/, override BUGHUNTER_MEMORY_DIR):
   findings.jsonl       one row per confirmed finding (cross-target)
   negatives.jsonl      (host, stack_sig, vuln_class) hunted -> not confirmed
   targets/<host>.json  per-target rollup for /pickup
@@ -36,7 +36,7 @@ DEAD_CLASS_THRESHOLD = 5           # negatives before a (stack,class) is "dead"
 
 
 def _root():
-    return os.path.expanduser(os.environ.get("BUGHUNTER_MEMORY_DIR", "~/.claude/bughunter/memory"))
+    return os.path.expanduser(os.environ.get("BUGHUNTER_MEMORY_DIR", "~/.gemini/config/bughunter/memory"))
 
 
 def _paths():
@@ -301,7 +301,7 @@ if __name__ == "__main__":
     ap.add_argument("--gc", action="store_true", help="run garbage-collection instead of the self-test")
     ap.add_argument("--rotate", action="store_true", help="with --gc: rotate files over the cap")
     ap.add_argument("--purge-backups", action="store_true", help="with --gc: delete all .1/.2/.3 backups")
-    ap.add_argument("--dir", default=None, help="ledger dir (default ~/.claude/bughunter/memory)")
+    ap.add_argument("--dir", default=None, help="ledger dir (default ~/.gemini/config/bughunter/memory)")
     ap.add_argument("--max-mb", type=int, default=10)
     a = ap.parse_args()
     if a.gc:

@@ -1,10 +1,10 @@
 ![claude-bughunter banner](assets/banner-v2.svg)
 
-# claude-bughunter
+# antigravity-bughunter (`bughunter`)
 
-> A self-contained Claude skill bundle for bug hunting and external red-team work · **85 skills** · 16 slash commands · **681 disclosed-report patterns** (608 now individually cited & auditable) across 24 core vulnerability classes · enterprise identity + infrastructure attack matrices · engagement-folder scaffolding · Burp MCP integration · battle-tested across authorized red-team and bug-hunting engagements, plus public training platforms (DVWA, OWASP Juice Shop, Hacker101, testphp.vulnweb.com).
+> Antigravity-native bug hunting and external red-team plugin (ported from [`elementalsouls/Claude-BugHunter`](https://github.com/elementalsouls/Claude-BugHunter)) · **100 skills** (85 core domain + 15 workflow commands) · 16 slash commands · 3 agents · **681 disclosed-report patterns** (608 now individually cited & auditable) across 24 core vulnerability classes · enterprise identity + infrastructure attack matrices · `cbh` & `hunt` CLIs · bundled HackerOne & Burp MCP support.
 
-Built by **[Sachin Sharma](https://www.linkedin.com/in/sachinsharma8080/)** — Bug Hunting & GenAI Security Research.
+Upstream built by **[Sachin Sharma](https://www.linkedin.com/in/sachinsharma8080/)** — Bug Hunting & GenAI Security Research.
 
 <p align="center">
   <sub>SPONSORED BY</sub>
@@ -29,7 +29,7 @@ Built by **[Sachin Sharma](https://www.linkedin.com/in/sachinsharma8080/)** — 
 
 ## What is this?
 
-`claude-bughunter` is a drop-in skill bundle for the [Claude Code skills system](https://docs.claude.com/en/docs/claude-code/skills). Install once and Claude Code stops being a chatbot and starts behaving like a senior bug-hunting researcher or red-team operator: it knows the techniques, the chain templates, the VRT mappings, the platform CVE chains, and the hygiene — and it stays in scope.
+`bughunter` (`antigravity-bughunter`) is an Antigravity-native plugin and multi-harness skill bundle. Install once and Antigravity stops being a generic assistant and starts operating like a senior bug-hunting researcher or red-team operator: it brings native agents (`bughunter`, `hunt-worker`, `triage-validator`), a workspace-decision safety rule, the bundled `bughunter_hackerone` MCP server, 16 slash commands, the techniques, VRT mappings, platform CVE chains, and evidence hygiene — while enforcing scope.
 
 Four layers stack:
 
@@ -44,47 +44,40 @@ All triggered automatically by topic — describe what you're testing in plain E
 
 ## Quickstart
 
-**Option A — install as a Claude Code plugin (recommended).** From inside Claude Code:
-
-```text
-/plugin marketplace add elementalsouls/Claude-BugHunter
-/plugin install claude-bughunter@elementalsouls
-```
-
-All 85 skills + 16 commands load namespaced under `claude-bughunter:` and update when you bump the plugin version — no files copied into `~/.claude/`.
-
-**A HackerOne account is optional.** The install asks for a HackerOne API username and token. They only let the HackerOne MCP read your private programs and your own reports; leave both blank if you don't need that. Every skill, command and the MCP's public tools (duplicate search, program scope) work without them.
-
-**Option B — copy install (no plugin system / pin to a clone):**
+**Option A — One-step Antigravity native plugin + CLI install (recommended):**
 
 ```bash
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
-```
-
-```bash
-# macOS / Linux
+git clone https://github.com/chocowarsky/antigravity-bughunter.git
+cd antigravity-bughunter
 bash scripts/install.sh
+```
 
-# Windows (PowerShell)
+Or on Windows (PowerShell):
+
+```powershell
 pwsh ./scripts/install.ps1
 ```
 
-Both copy the skills + commands into `~/.claude/` (macOS/Linux) or `%USERPROFILE%\.claude\` (Windows) and wire the `hunt` engagement scaffolder.
+Or install the Antigravity plugin directly with `agy`:
+
+```bash
+agy plugin install /path/to/antigravity-bughunter
+```
+
+All **100 skills** (85 core domain + 15 command workflows), **3 agents**, **safety rule**, and the **HackerOne MCP** load cleanly in Antigravity (`~/.gemini/config/plugins/bughunter/`). `/web3-audit` is merged into `skills/web3-audit/`, and `/diff` is named `/recon-diff` to avoid shadowing Antigravity's built-in `/diff`.
+
+**A HackerOne account is optional.** Every skill, command, and the bundled `bughunter_hackerone` MCP's public tools (disclosed-report search, program stats, scope) work keyless out of the box. Optional private credentials can be stored in `~/.gemini/config/bughunter/hackerone.env` (see [`mcp/hackerone/README.md`](mcp/hackerone/README.md)).
 
 **What each install path gives you:**
 
-| Path | 85 skills + 16 slash commands | `cbh` CLI | `hunt` scaffolder |
+| Path | 100 skills + 16 slash commands | `cbh` CLI | `hunt` scaffolder |
 |---|---|---|---|
-| **A — plugin** | ✅ namespaced under `claude-bughunter:` | ➕ separate `pipx install` | ❌ clone-only |
-| **B — copy install** | ✅ copied into `~/.claude/` | ✅ from the clone | ✅ from the clone |
+| **A — `agy plugin install` only** | ✅ `~/.gemini/config/plugins/bughunter/` | ➕ `uv tool install .` | ➕ `ln -sf scripts/hunt.sh` |
+| **B — `bash scripts/install.sh`** | ✅ Native Antigravity plugin | ✅ `uv tool install` | ✅ `~/.local/bin/hunt` (`AGENTS.md`) |
 
-The plugin is the fastest path to the skills + slash commands. The terminal-native
-`cbh` runner installs standalone — `pipx install claude-bughunter` (or `pipx install git+https://github.com/elementalsouls/Claude-BugHunter` for the tip of main)
-— so plugin users can add it without a full clone (see [`cbh` CLI](docs/cbh-cli.md)).
-The `hunt` engagement scaffolder ships with the clone (Option B).
+Standalone CLI installation without cloning manually: `uv tool install git+https://github.com/chocowarsky/antigravity-bughunter` (see [`cbh` CLI](docs/cbh-cli.md)).
 
-That's it. Open Claude Code and describe what you're testing in plain English — the right skill loads automatically, no invocation by name:
+That's it. Open Antigravity and describe what you're testing in plain English — the right skill loads automatically, or invoke `/scope`, `/recon`, `/hunt`, `/triage`, `/report`:
 
 ```text
 > Testing acme.com — an in-scope HackerOne target. Run recon and rank the surface.
@@ -120,13 +113,13 @@ pwsh ./scripts/install.ps1 -All -BurpMcp
 
 | Harness | Target Skill Directory | Flag |
 |---|---|---|
-| **Claude Code** (baseline) | `~/.claude/skills/` | *(default)* |
-| **OpenCode** | reads `~/.claude/skills/` & `~/.agents/skills/` | *(default)* / `--agents` |
+| **Antigravity** (primary) | `~/.gemini/config/plugins/bughunter/` | *(default)* |
+| **Claude Code** | `~/.claude/skills/` | `--claude` |
+| **OpenCode** | reads `~/.claude/skills/` & `~/.agents/skills/` | `--claude` / `--agents` |
 | **OpenAI Codex CLI** | `~/.agents/skills/` | `--agents` |
 | **Hermes Agent** | `~/.hermes/skills/` | `--hermes` |
-| **Google AntiGravity** | `~/.gemini/config/skills/` | `--antigravity` |
 
-`--all` (`-All`) detects installed harnesses and copies skills to each harness's path (`~/.claude/skills`, `~/.agents/skills`, `~/.hermes/skills`, `~/.gemini/config/skills`); `--burp-mcp` (`-BurpMcp`) wires the Burp MCP server into each. The full *knowledge* layer ports to all five — the slash commands and `/hunt` engine stay Claude-Code-only by design.
+`--all` (`-All`) detects installed harnesses and installs Antigravity's native plugin plus copies skills to each detected flat harness path (`~/.claude/skills`, `~/.agents/skills`, `~/.hermes/skills`); `--burp-mcp` (`-BurpMcp`) wires the Burp MCP server into each. Both the full knowledge layer and the `agy -p` orchestration engine run natively on Antigravity.
 
 → [Multi-harness guide](docs/multi-harness.md)
 
@@ -176,17 +169,18 @@ If you're running an internal red team that includes domain-takeover chains via 
 
 ## What's inside
 
-**85 skills**, auto-loaded by topic — no invocation by name. Coverage across the external attack surface:
+**100 skills**, auto-loaded by topic — no invocation by name. Coverage across the external attack surface:
 
 | Category | # | Examples |
 |---|---|---|
 | Hunt — web app vuln classes | 58 | XSS, SQLi, SSRF, IDOR, LFI, SSTI, XXE, CSRF, CORS, open-redirect, SharePoint, ASP.NET/NTLM |
-| Enterprise platform attack ★ | 10 | M365/Entra, Okta, cloud-IAM-deep, vCenter, enterprise VPN, APK/iOS red-team pipelines, supply-chain recon |
+| Slash-command workflows | 15 | `/hunt`, `/recon`, `/recon-diff`, `/scope`, `/surface`, `/triage`, `/validate`, `/report`, `/autopilot`, `/chain` |
+| Enterprise platform attack ★ | 10 | M365/Entra, Okta, cloud-IAM-deep, vCenter, enterprise VPN, APK/iOS pipelines, supply-chain, `/web3-audit` |
 | Reporting & validation | 7 | triage-validation, evidence-hygiene, report-writing, bugcrowd-reporting |
 | Recon & OSINT | 5 | web2-recon, offensive-osint, osint-methodology, recon-scope-triage |
 | Methodology & mindset | 5 | bb-methodology, bug-bounty, redteam-mindset, bb-local-toolkit |
 
-Full searchable catalog → **[docs/skills.md](docs/skills.md)**. Also ships **16 slash commands** (`/hunt`, `/recon`, `/report`, …) and a deterministic **engagement engine** (`engine/`) that maps a target's attack surface and routes each finding to the skill that handles it.
+Full searchable catalog → **[docs/skills.md](docs/skills.md)**. Ships **16 slash commands** (15 dedicated command skills + `/web3-audit`), 3 Antigravity agents (`bughunter`, `hunt-worker`, `triage-validator`), the `bughunter-safety` rule, the bundled HackerOne MCP server (`bughunter_hackerone`), and a deterministic **engagement engine** (`engine/`, powered by `agy -p`).
 
 ---
 
@@ -319,7 +313,7 @@ Operational tradecraft accumulated across bug-bounty engagements and authorized 
 
 **Sister project:** [Claude-OSINT](https://github.com/elementalsouls/Claude-OSINT) — paired skills for the recon phase that this bundle picks up after. Its two recon skills (`offensive-osint`, `osint-methodology`) are **canonically maintained here** and re-exported there, so the two are byte-identical. **Installing both is safe:** each bundle's installer (`install.sh` on macOS/Linux, `install.ps1` on Windows) records a manifest, the script skips re-copying an identical skill, and `--uninstall` keeps any skill the other bundle still owns — uninstalling one never breaks the other.
 
-**Vendored foundation:** [shuvonsec/claude-bug-bounty](https://github.com/shuvonsec/claude-bug-bounty) — methodology, validation, reporting, payload library (8 of 85 skills + 16 slash commands)
+**Vendored foundation:** [shuvonsec/claude-bug-bounty](https://github.com/shuvonsec/claude-bug-bounty) — methodology, validation, reporting, payload library (8 of 100 skills + 16 slash commands)
 
 **Generator tool used (not vendored):** [shuvonsec/public-skills-builder](https://github.com/shuvonsec/public-skills-builder) — used to scaffold per-class skills from H1 disclosed reports
 

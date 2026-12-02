@@ -1,6 +1,6 @@
-# Claude-BugHunter — Usage Guide
+# antigravity-bughunter (`bughunter`) — Usage Guide
 
-A practical guide to using the 85-skill Claude-BugHunter bundle for bug hunting (bounty programs, authorized pentesting, CTFs, vuln research) **and external red-team engagements** against enterprise targets. This document covers what's in the bundle, how it composes, and how to use it on a real engagement from intake through paid bounty (or final client deliverable).
+A practical guide to using the 100-skill Antigravity BugHunter bundle (85 core domain skills + 15 workflow command skills) for bug hunting (bounty programs, authorized pentesting, CTFs, vuln research) **and external red-team engagements** against enterprise targets. This document covers what's in the bundle, how it composes, and how to use it on a real engagement from intake through paid bounty (or final client deliverable).
 
 > Built and validated through authorized red-team and bug-bounty engagements — exposed four bug-bounty capability gaps and five additional gaps around platform attack chains, mid-engagement IR detection, and client-facing reporting. The final stack documented here addresses both modes.
 
@@ -12,26 +12,25 @@ This section is for people who have **never used the bundle before, never used C
 
 ### What is this bundle, in plain English?
 
-It's a collection of 85 markdown files (called **skills**) that turn Claude Code into a methodical bug-hunting assistant.
+It's a native Antigravity plugin containing 100 skills (85 domain skills + 15 slash-command workflow skills), 3 agents, 1 safety rule, and the HackerOne MCP server that turn Antigravity into a methodical bug-hunting assistant.
 
-Without the bundle, asking Claude *"is this XSS?"* gets you a generic answer. With the bundle installed, the same question loads the `hunt-xss` skill — which contains specific detection patterns from 681+ disclosed reports, the exact payloads that have worked, and a validation gate that prevents you from filing a false-positive bug report.
+Without the bundle, asking *"is this XSS?"* gets you a generic answer. With the bundle installed, the same question loads the `hunt-xss` skill — which contains specific detection patterns from 681+ disclosed reports, the exact payloads that have worked, and a validation gate that prevents you from filing a false-positive bug report.
 
-You don't "learn" the bundle. You install it once, then describe what you're testing in plain English, and the relevant skill auto-loads. You read it together with Claude and follow the steps.
+You don't "learn" the bundle. You install it once, then describe what you're testing in plain English (or invoke `/scope`, `/recon`, `/recon-diff`, `/hunt`, `/triage`, `/report`), and the relevant skill auto-loads.
 
 ### What you DO need before starting
 
 1. **A laptop running macOS, Linux, or Windows** — macOS/Linux use bash, Windows uses native PowerShell.
-2. **Claude Code installed** (from https://claude.ai/download) — this is the CLI app, not Claude.ai in your browser.
-3. **A Claude paid plan** (Pro/Team/Max) or an Anthropic API key with credit. Free Claude.ai doesn't include Claude Code.
-4. **The terminal app open** and the willingness to copy-paste 3 commands.
-5. **A target you're authorized to test** — meaning either: (a) you own it, (b) it's on a bug bounty program's in-scope list, (c) you have a signed pentest engagement letter, or (d) it's a deliberately-vulnerable practice site (OWASP Juice Shop, Vulnweb, HackTheBox, etc.).
+2. **Antigravity (`agy`) installed** — runs skills, agents, rules, and MCPs natively.
+3. **The terminal app open** and the willingness to copy-paste 3 commands.
+4. **A target you're authorized to test** — meaning either: (a) you own it, (b) it's on a bug bounty program's in-scope list, (c) you have a signed pentest engagement letter, or (d) it's a deliberately-vulnerable practice site (OWASP Juice Shop, Vulnweb, HackTheBox, etc.).
 
 ### What you DON'T need
 
 - ❌ You don't need to know how to write exploits. The skills include working payloads.
 - ❌ You don't need to know Burp Suite. It's optional. Skills work with curl + browser.
 - ❌ You don't need a bug bounty account yet. You can practice on OWASP Juice Shop first.
-- ❌ You don't need to read all 85 skills. They auto-load when relevant.
+- ❌ You don't need to read all 100 skills. They auto-load when relevant.
 - ❌ You don't need Python beyond `python --version` working (run `python3 --version` on macOS/Linux).
 
 ### Your first 30 minutes
@@ -42,16 +41,13 @@ Open your terminal. Copy-paste the block for your platform:
 # macOS / Linux
 # 1. Get the bundle
 mkdir -p ~/security-research && cd ~/security-research
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/chocowarsky/antigravity-bughunter.git
+cd antigravity-bughunter
 
-# 2. Install (copies 85 skills + 16 commands into Claude Code)
+# 2. Install (installs 100 skills + 16 command workflows + cbh + hunt CLI)
 bash scripts/install.sh
 
-# 3. Reload your shell so the 'hunt' command becomes available
-source ~/.zshrc 2>/dev/null || source ~/.bashrc
-
-# 4. Verify — running 'hunt' with no args should print usage info
+# 3. Verify — running 'hunt' with no args should print usage info
 hunt
 ```
 
@@ -60,10 +56,10 @@ hunt
 # 1. Get the bundle
 New-Item -ItemType Directory -Force -Path "$HOME\security-research"
 cd "$HOME\security-research"
-git clone https://github.com/elementalsouls/Claude-BugHunter.git
-cd Claude-BugHunter
+git clone https://github.com/chocowarsky/antigravity-bughunter.git
+cd antigravity-bughunter
 
-# 2. Install (copies 85 skills + 16 commands into Claude Code)
+# 2. Install (installs 100 skills + 16 command workflows + cbh + hunt CLI)
 pwsh ./scripts/install.ps1
 
 # 3. Reload your profile so the 'hunt' command becomes available
@@ -101,16 +97,16 @@ Three good first targets:
 hunt juiceshop-practice
 cd ~/Targets/juiceshop-practice
 
-# Open Claude Code in this folder
-claude
+# Open Antigravity in this folder
+agy .
 ```
 
-Claude Code opens. You'll see a prompt waiting for you to type. Copy-paste this:
+Then copy-paste this:
 
 > *I'm practicing on OWASP Juice Shop running at https://juice-shop.herokuapp.com. This is a deliberately vulnerable training app, no authorization concerns. Walk me through finding my first bug — start with how to do recon on this target.*
 
 **What happens next:**
-- Claude reads your `CLAUDE.md` (the engagement context file `hunt` created)
+- Antigravity reads your `AGENTS.md` (the engagement context file `hunt` created)
 - Claude triggers `bb-methodology` (the 6-phase workflow) and walks you through Phase 1 (Scope)
 - Claude asks: *"Is this practice / training mode? (No real submissions, just learning.)"* — say **yes**
 - Claude triggers `web2-recon` or `offensive-osint` and gives you concrete commands to run
@@ -168,7 +164,7 @@ See [docs/architecture.md](docs/architecture.md) for a more detailed breakdown.
 
 ---
 
-## 2. Skill inventory (85 skills total)
+## 2. Skill inventory (100 skills total: 85 core + 15 workflow commands)
 
 ### Workflow skills — the spine of any engagement
 
@@ -280,12 +276,10 @@ Required for external red-team work where targets are full enterprise estates ra
 
 | Tool | Purpose | Setup |
 |---|---|---|
-| **Burp MCP** | Claude reads/replays HTTP traffic directly from Burp's proxy history — eliminates manual paste-curl-into-chat | Burp Suite + MCP Server extension (port 9876) → `claude mcp add burp -s user -- java -jar ~/.BurpSuite/mcp-proxy/mcp-proxy-all.jar` |
-| **`hunt <target>` command** | Scaffolds `~/Targets/<name>/` with CLAUDE.md, scope.md, findings/, evidence/, submissions.txt | macOS/Linux: `source ~/.claude/scripts/hunt.sh` in `.zshrc` · Windows: `. "$HOME\.claude\scripts\hunt.ps1"` in `$PROFILE` |
-| **Anthropic API (separate from Claude Max)** | Powers `public-skills-builder` for periodic skill regeneration | `console.anthropic.com/billing` → API key → `export ANTHROPIC_API_KEY=...` |
-| **HackerOne API** | Pulls disclosed reports for the skill builder | `hackerone.com/settings/api_token` → `H1_API_KEY=username:token` in `.env` |
-
-**Important — Claude Max ≠ API.** Claude Max gives you Claude Code + chat. The Anthropic API is pay-per-token, billed separately. You need both keys if you want to run skill-generation tools.
+| **Burp MCP** | Agent reads/replays HTTP traffic directly from Burp's proxy history — eliminates manual paste-curl-into-chat | Burp Suite + MCP Server extension (port 9876) → `python3 scripts/setup_harness_mcp.py --burp --antigravity` |
+| **`hunt <target>` command** | Scaffolds `~/Targets/<name>/` with `AGENTS.md`, `scope.md`, `findings/`, `evidence/`, `submissions.txt` | `~/.local/bin/hunt` (macOS/Linux) · Windows: `. "$HOME\.gemini\config\bughunter\scripts\hunt.ps1"` in `$PROFILE` |
+| **Anthropic API (optional)** | Powers `public-skills-builder` for regenerating `hunt-*` skills | `console.anthropic.com/billing` → `export ANTHROPIC_API_KEY=...` |
+| **HackerOne API (optional)** | Reads private programs and your own reports in `bughunter_hackerone` MCP | `~/.gemini/config/bughunter/hackerone.env` |
 
 ---
 
@@ -293,7 +287,7 @@ Required for external red-team work where targets are full enterprise estates ra
 
 | Task / question | Skill(s) |
 |---|---|
-| "I want to start a new engagement on `target.com`" | Run `hunt target` (shell command). Read the generated CLAUDE.md. |
+| "I want to start a new engagement on `target.com`" | Run `hunt target` (shell command). Read the generated `AGENTS.md`. |
 | "How should I plan this hunt?" | `bb-methodology` + `osint-methodology` |
 | "Find subdomains / endpoints / leaked secrets" | `offensive-osint` + `web2-recon` |
 | "Which tool from my local stack does X?" | `bb-local-toolkit` |
@@ -320,10 +314,10 @@ hunt acme-bb
 cd ~/Targets/acme-bb
 ```
 
-This creates `CLAUDE.md`, `scope.md`, `findings/`, `evidence/`, `submissions.txt`, `notes.md`, `.gitignore`. Open Claude Code from this directory:
+This creates `AGENTS.md`, `scope.md`, `findings/`, `evidence/`, `submissions.txt`, `notes.md`, `.gitignore`. Open Antigravity from this directory:
 
 ```bash
-claude
+agy .
 ```
 
 ### Step 2 — Read program rules and fill scope.md
@@ -398,8 +392,8 @@ Cross-reference this UUID in any chained submissions you file later.
 If another pentester wants to replicate this stack, the install steps are in [INSTALL.md](INSTALL.md). The short version:
 
 1. Clone this repo
-2. Run the installer — `bash scripts/install.sh` (macOS/Linux) or `pwsh ./scripts/install.ps1` (Windows) — installs all 85 skills, 16 commands, and the `hunt` scaffold in one step (use `--all` / `-All` or `--antigravity` / `-AntiGravity` for other harnesses like Google AntiGravity, Codex, or Hermes)
-3. Set up Burp MCP (BApp Store extension + `claude mcp add burp ...`)
+2. Run the installer — `bash scripts/install.sh` (macOS/Linux) or `pwsh ./scripts/install.ps1` (Windows) — installs all 100 skills, 16 commands, the native Antigravity plugin, `cbh`, and `hunt` in one step (use `--all` / `-All` to also populate `~/.claude/skills`, `~/.agents/skills`, and `~/.hermes/skills`)
+3. Optional: set up Burp MCP (`python3 scripts/setup_harness_mcp.py --burp --antigravity`)
 4. (Optional) Refresh upstream snapshots via `./scripts/install-community-skills.sh` (macOS/Linux) or `pwsh ./scripts/install-community-skills.ps1` (Windows)
 5. (Optional) Set up the skill regenerator with Anthropic + H1 API keys
 
@@ -434,7 +428,7 @@ The validation engagement that produced this stack illustrated all three: the or
 
 If you keep using this and want to extend it:
 
-1. **Per-engagement memory — ✅ now shipped (the autopilot ledger).** The autopilot ledger captures confirmed findings and dead-class negatives to `~/.claude/bughunter/memory/` (hostnames + URLs), and the autonomous hunt loop can skip provably-wasteful agent calls — re-confirming a finding already confirmed on a prior run, or re-testing a vuln class that never pays off on a stack.
+1. **Per-engagement memory — ✅ now shipped (the autopilot ledger).** The autopilot ledger captures confirmed findings and dead-class negatives to `~/.gemini/config/bughunter/memory/` (hostnames + URLs), and the autonomous hunt loop can skip provably-wasteful agent calls — re-confirming a finding already confirmed on a prior run, or re-testing a vuln class that never pays off on a stack.
    - **Opt-in, off by default — and the default pools nothing.** `--use-memory` governs **both** the reads (the skips) **and** the writes (the cross-engagement capture). A default run keeps full coverage **and** persists **nothing** target-identifying across engagements — important on authorized client work. Per-engagement state still lives (and dies) in `<base>/<name>/`.
      ```bash
      python3 engine/engine.py --scope <engagement>.json --hunt --use-memory
