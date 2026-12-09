@@ -107,13 +107,13 @@ Then copy-paste this:
 
 **What happens next:**
 - Antigravity reads your `AGENTS.md` (the engagement context file `hunt` created)
-- Claude triggers `bb-methodology` (the 6-phase workflow) and walks you through Phase 1 (Scope)
-- Claude asks: *"Is this practice / training mode? (No real submissions, just learning.)"* — say **yes**
-- Claude triggers `web2-recon` or `offensive-osint` and gives you concrete commands to run
+- Antigravity triggers `bb-methodology` (the 6-phase workflow) and walks you through Phase 1 (Scope)
+- Antigravity asks: *"Is this practice / training mode? (No real submissions, just learning.)"* — say **yes**
+- Antigravity triggers `web2-recon` or `offensive-osint` and gives you concrete commands to run
 
-**You follow along.** Each time Claude gives you a command, paste it in another terminal tab and run it. Tell Claude what came back. Claude will spot vulnerable patterns and trigger the matching `hunt-*` skill.
+**You follow along.** Each time Antigravity gives you a command, paste it in another terminal tab and run it. Tell Antigravity what came back. Antigravity will spot vulnerable patterns and trigger the matching `hunt-*` skill.
 
-For example, when you find Juice Shop's `/api/users` endpoint with an `id` parameter, Claude loads `hunt-idor` and walks you through testing for Insecure Direct Object Reference.
+For example, when you find Juice Shop's `/api/users` endpoint with an `id` parameter, Antigravity loads `hunt-idor` and walks you through testing for Insecure Direct Object Reference.
 
 ### Common beginner mistakes (and how the bundle prevents them)
 
@@ -136,7 +136,7 @@ Once you've practiced on Juice Shop and run through the full workflow (recon →
 
 1. Sign up for HackerOne (`hackerone.com`) and/or Bugcrowd (`bugcrowd.com`)
 2. Browse public programs — filter by **"VDP"** (vulnerability disclosure program, no payout but lower stress) first
-3. Read the program's scope page carefully — paste it into Claude and ask it to parse with `bb-methodology`
+3. Read the program's scope page carefully — paste it into Antigravity and ask it to parse with `bb-methodology` (or run `cbh scope import`)
 4. Run `hunt <program-slug>` and start the same workflow you practiced
 
 The skills behave the same on real and practice targets. The only difference is the report you produce at the end goes to a real program, not the trash.

@@ -60,6 +60,7 @@ function hunt {
     if (Test-Path -LiteralPath $dir -PathType Container) {
         Write-Host "Target '$Target' already exists at $dir"
         Write-Host "cd $dir to continue working on it."
+        $global:LASTEXITCODE = 0
         return
     }
 
@@ -325,4 +326,5 @@ Thumbs.db
     Write-Host "  notes.md            - running scratchpad"
     Write-Host "  evidence/           - gitignored screenshot/HAR folder"
     Write-Host "  .gitignore          - excludes evidence + common secret patterns"
+    $global:LASTEXITCODE = 0
 }

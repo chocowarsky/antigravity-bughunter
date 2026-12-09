@@ -215,8 +215,11 @@ if [ "$NO_CBH" = "0" ]; then
     uv tool install --force --editable "$REPO_DIR" --with requests
     echo "  ✓ Installed 'cbh' CLI via uv tool install"
   elif command -v python3 >/dev/null 2>&1 && python3 -m pip --version >/dev/null 2>&1; then
-    python3 -m pip install --user --editable "$REPO_DIR"
-    echo "  ✓ Installed 'cbh' CLI via pip"
+    if python3 -m pip install --user --editable "$REPO_DIR"; then
+      echo "  ✓ Installed 'cbh' CLI via pip"
+    else
+      echo "  ⚠ pip install failed (e.g. PEP 668 externally-managed-environment) — use: PYTHONPATH=$REPO_DIR python3 -m cbh.cli"
+    fi
   else
     echo "  ⚠ Neither uv nor pip found — skipping 'cbh' CLI install. Use: PYTHONPATH=$REPO_DIR python3 -m cbh.cli"
   fi

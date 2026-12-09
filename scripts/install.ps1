@@ -276,10 +276,33 @@ Write-Host "Installing BugHunter from $RepoDir"
 Write-Host ''
 
 # --- 1. Native Antigravity Plugin -------------------------------------
+function Sync-PluginDir([string] $Src, [string] $Dst) {
+    if (-not (Test-Path -LiteralPath $Dst)) { New-Item -ItemType Directory -Force -Path $Dst | Out-Null }
+    foreach ($dir in 'agents', 'assets', 'cbh', 'docs', 'engine', 'mcp', 'rules', 'scripts', 'skills') {
+        $s = Join-Path $Src $dir
+        $d = Join-Path $Dst $dir
+        if (Test-Path -LiteralPath $s) {
+            Copy-Item -LiteralPath $s -Destination $Dst -Recurse -Force
+        }
+    }
+    foreach ($file in 'plugin.json', 'mcp_config.json', 'pyproject.toml', 'README.md', 'INSTALL.md', 'USAGE.md', 'SECURITY.md', 'CHANGELOG.md', 'LICENSE', 'LICENSE-CONTENT', 'NOTICE') {
+        $f = Join-Path $Src $file
+        if (Test-Path -LiteralPath $f) {
+            Copy-Item -LiteralPath $f -Destination (Join-Path $Dst $file) -Force
+        }
+    }
+}
+
 if (Get-Command agy -ErrorAction SilentlyContinue) {
     Write-Host "Antigravity Plugin -> $PluginDir"
     & agy plugin install $RepoDir
-    Write-Host "  + Installed native Antigravity plugin 'bughunter' ($skillCount skills)"
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "  + Installed native Antigravity plugin 'bughunter' ($skillCount skills)"
+    } else {
+        Write-Host "  ! agy plugin install exited $LASTEXITCODE (active session may hold a directory lock); syncing plugin files in-place..."
+        Sync-PluginDir $RepoDir $PluginDir
+        Write-Host "  + Synced native Antigravity plugin 'bughunter' ($skillCount skills) -> $PluginDir"
+    }
 } else {
     Write-Host "Antigravity CLI ('agy') not found -- copying plugin directory to $PluginDir"
     if (Test-Path -LiteralPath $PluginDir) { Remove-Item -LiteralPath $PluginDir -Recurse -Force }
@@ -331,13 +354,24 @@ if ($NO_PROFILE) {
 if (-not $NO_CBH) {
     if (Get-Command uv -ErrorAction SilentlyContinue) {
         & uv tool install --force --editable $RepoDir --with requests
-        Write-Host "  + Installed 'cbh' CLI via uv tool install"
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "  + Installed 'cbh' CLI via uv tool install"
+        } else {
+            Write-Host "  ! Could not install 'cbh' via uv -- use python -m cbh.cli"
+        }
     } else {
         $py = Get-Python
         if ($py) {
             $pyExe = $py[0]
             $pyArgs = @($py | Select-Object -Skip 1) + @('-m', 'pip', 'install', '--user', '--editable', $RepoDir)
-            try { & $pyExe $pyArgs; Write-Host "  + Installed 'cbh' CLI via pip" } catch {
+            try {
+                & $pyExe $pyArgs
+                if ($LASTEXITCODE -eq 0) {
+                    Write-Host "  + Installed 'cbh' CLI via pip"
+                } else {
+                    Write-Host "  ! Could not install 'cbh' via pip -- use python -m cbh.cli"
+                }
+            } catch {
                 Write-Host "  ! Could not install 'cbh' via pip -- use python -m cbh.cli"
             }
         }
@@ -436,7 +470,7 @@ if ($DO_MCP -or $DO_H1_MCP) {
     } else {
         if ($DO_AGENTS)      { $mcpTargets += '--opencode'; $mcpTargets += '--codex' }
         if ($DO_HERMES)      { $mcpTargets += '--hermes' }
-        if ($DO_ANTIGRAVITY) { $mcpTargets += '--antigravity' }
+        if ($DO_ANTIGRAVITY -or $DO_MCP) { $mcpTargets += '--antigravity' }
     }
     $mcpServers = @()
     if ($DO_MCP)    { $mcpServers += '--burp' }

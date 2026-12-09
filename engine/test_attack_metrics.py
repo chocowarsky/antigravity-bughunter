@@ -25,7 +25,10 @@ class _Store(unittest.TestCase):
 
     def _file(self):
         p = os.path.join(self._d.name, "metrics.json")
-        return open(p, encoding="utf-8").read() if os.path.exists(p) else ""
+        if not os.path.exists(p):
+            return ""
+        with open(p, encoding="utf-8") as fh:
+            return fh.read()
 
 
 class UpdateRankTests(_Store):

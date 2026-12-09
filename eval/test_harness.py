@@ -36,14 +36,16 @@ def check_configs():
             errs.append(f"{name}: missing")
             continue
         try:
-            data = json.load(open(p))
+            with open(p, encoding="utf-8") as fh:
+                data = json.load(fh)
         except Exception as e:
             errs.append(f"{name}: invalid JSON ({e})")
             continue
         if not data:
             errs.append(f"{name}: empty")
     # fp_cases requires a specific shape the FP runner depends on
-    cases = json.load(open(os.path.join(HERE, "fp_cases.json")))
+    with open(os.path.join(HERE, "fp_cases.json"), encoding="utf-8") as fh:
+        cases = json.load(fh)
     for c in cases:
         for k in ("key", "path", "class", "ground"):
             if k not in c:
@@ -119,7 +121,8 @@ def check_fp_app():
         # (appending would corrupt an exact-match route like /api/public-config).
         # Don't follow redirects, so the /redirect trap's 302 counts as served.
         opener = urllib.request.build_opener(_NoRedirect)
-        cases = json.load(open(os.path.join(HERE, "fp_cases.json")))
+        with open(os.path.join(HERE, "fp_cases.json"), encoding="utf-8") as fh:
+            cases = json.load(fh)
         for c in cases:
             url = base + c["path"] + ("x" if c["path"].endswith("=") else "")
             try:

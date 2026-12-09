@@ -91,7 +91,7 @@ That's it. Open Antigravity and describe what you're testing in plain English �
   Next: want me to probe the GraphQL introspection + OAuth redirect_uri?
 ```
 
-→ Full [Installation guide](INSTALL.md) · [Usage guide](USAGE.md) · [searchable skill catalog](docs/skills.md).
+→ Full [Installation guide](INSTALL.md) · [Usage guide](USAGE.md) · [searchable skill catalog](docs/skills.md) · [Antigravity verification proof](docs/ANTIGRAVITY_VERIFICATION.md).
 
 > The block above is an illustrative transcript. To record a real demo of your own session: `asciinema rec demo.cast` → upload to [asciinema.org](https://asciinema.org) and drop the badge here.
 

@@ -45,7 +45,8 @@ class Engagement:
 
     def _load(self):
         if os.path.isfile(self.state_path):
-            s = json.load(open(self.state_path, encoding="utf-8"))
+            with open(self.state_path, encoding="utf-8") as fh:
+                s = json.load(fh)
             for k, v in self._fresh_defaults().items():   # forward-compat with pre-ledger engagements
                 s.setdefault(k, v)
             return s

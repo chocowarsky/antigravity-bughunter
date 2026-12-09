@@ -1,0 +1,38 @@
+name: Antigravity Native Plugin Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-verification:
+    name: Antigravity E2E (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run deterministic Antigravity E2E verification
+        run: python tests/antigravity/verify_e2e.py
+
+      - name: Run full unit & integration test suites
+        env:
+          PYTHONPATH: "${{ runner.os == 'Windows' && '.;engine' || '.:engine' }}"
+        run: |
+          python -m unittest discover -s engine
+          python -m unittest discover -s tests
+          python research/reports/test_pipeline.py
+          python research/reports/test_citation_identity.py

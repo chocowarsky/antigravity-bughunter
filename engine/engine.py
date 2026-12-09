@@ -481,7 +481,8 @@ class Engine:
         # Coverage caveats are generated from the ledger, never hand-written.
         lines += ["", closure.render_caveats(self.eng.state, cov)]
         path = os.path.join(self.eng.dir, "report.md")
-        open(path, "w", encoding="utf-8").write("\n".join(lines))
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines))
         self.eng.log(f"report: wrote {len(c)} confirmed finding(s) -> {path}")
         if not self.mock and self.use_memory:
             try:

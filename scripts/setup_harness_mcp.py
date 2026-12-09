@@ -147,14 +147,19 @@ def write_opencode(cmd, args, env, dry, name="burp"):
         return
     os.makedirs(os.path.dirname(path), exist_ok=True)
     backup(path)
-    json.dump(cfg, open(path, "w", encoding="utf-8"), indent=2)
-    open(path, "a").write("\n")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, indent=2)
+        fh.write("\n")
     print(f"  ✓ OpenCode {name} MCP written.")
 
 
 def write_codex(cmd, args, env, dry, name="burp"):
     path = os.path.expanduser("~/.codex/config.toml")
-    existing = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as fh:
+            existing = fh.read()
+    else:
+        existing = ""
     if f"[mcp_servers.{name}]" in existing:
         print(f"  = Codex: [mcp_servers.{name}] already present (no change).")
         return
@@ -192,7 +197,11 @@ def write_hermes(cmd, args, env, dry, name="burp"):
         for k, v in env.items():
             body.append(f"      {k}: {json.dumps(str(v))}")
     block = "\n" + "\n".join(body) + "\n"
-    existing = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as fh:
+            existing = fh.read()
+    else:
+        existing = ""
     has_mcp = existing.startswith("mcp_servers:") or "\nmcp_servers:" in existing
     if has_mcp and f"{name}:" in existing:
         print(f"  = Hermes: {name} already in mcp_servers (no change).")

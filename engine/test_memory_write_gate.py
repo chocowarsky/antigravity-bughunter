@@ -59,7 +59,8 @@ class WriteGateTests(unittest.TestCase):
         self._run_validate(e)
         findings = os.path.join(self._mem.name, "findings.jsonl")
         self.assertTrue(os.path.exists(findings))
-        blob = open(findings, encoding="utf-8").read()
+        with open(findings, encoding="utf-8") as fh:
+            blob = fh.read()
         self.assertIn("t.example", blob)          # host/url recall is the opted-in feature
         self.assertIn("/a?id=5", blob)
 
@@ -71,7 +72,8 @@ class WriteGateTests(unittest.TestCase):
         e.report()
         metrics = os.path.join(self._met.name, "metrics.json")
         self.assertTrue(os.path.exists(metrics))
-        blob = open(metrics, encoding="utf-8").read()
+        with open(metrics, encoding="utf-8") as fh:
+            blob = fh.read()
         for bad in ("t.example", "http", "://", "/a?id", "id=5"):
             self.assertNotIn(bad, blob, f"metrics store leaked {bad!r}")
         self.assertIn("idor", blob)

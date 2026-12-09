@@ -168,7 +168,8 @@ def _write_rollup(host, tech_stack, tested, confirmed):
     prev = {}
     if os.path.exists(p):
         try:
-            prev = json.load(open(p, encoding="utf-8"))
+            with open(p, encoding="utf-8") as fh:
+                prev = json.load(fh)
         except Exception:
             prev = {}
     hc_conf = [f for f in confirmed if _host(f.get("url", "")) == host]

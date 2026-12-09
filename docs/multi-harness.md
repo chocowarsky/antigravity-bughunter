@@ -123,7 +123,7 @@ The in-repo HackerOne MCP (`mcp/hackerone/server.py`, stdlib-only stdio) also tr
 bash scripts/install.sh --all --burp-mcp --hackerone-mcp
 ```
 
-Or manually (replace `/path/to/Claude-BugHunter` with your clone):
+Or manually (replace `/path/to/antigravity-bughunter` with your clone):
 
 **OpenCode** — `~/.config/opencode/opencode.json`
 ```json
@@ -131,7 +131,7 @@ Or manually (replace `/path/to/Claude-BugHunter` with your clone):
   "mcp": {
     "hackerone": {
       "type": "local",
-      "command": ["python3", "/path/to/Claude-BugHunter/mcp/hackerone/server.py"],
+      "command": ["python3", "/path/to/antigravity-bughunter/mcp/hackerone/server.py"],
       "enabled": true
     }
   }
@@ -142,7 +142,7 @@ Or manually (replace `/path/to/Claude-BugHunter` with your clone):
 ```toml
 [mcp_servers.hackerone]
 command = "python3"
-args = ["/path/to/Claude-BugHunter/mcp/hackerone/server.py"]
+args = ["/path/to/antigravity-bughunter/mcp/hackerone/server.py"]
 ```
 
 **Google AntiGravity** — `~/.gemini/config/mcp_config.json`
@@ -151,7 +151,7 @@ args = ["/path/to/Claude-BugHunter/mcp/hackerone/server.py"]
   "mcpServers": {
     "hackerone": {
       "command": "python3",
-      "args": ["/path/to/Claude-BugHunter/mcp/hackerone/server.py"]
+      "args": ["/path/to/antigravity-bughunter/mcp/hackerone/server.py"]
     }
   }
 }

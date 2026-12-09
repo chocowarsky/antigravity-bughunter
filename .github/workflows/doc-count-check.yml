@@ -8,22 +8,40 @@ on:
   pull_request:
     paths:
       - "skills/**"
-      - "commands/**"
+      - "plugin.json"
       - "README.md"
       - "SECURITY.md"
       - "USAGE.md"
       - "INSTALL.md"
+      - "assets/banner-v2.svg"
+      - "docs/_config.yml"
+      - "docs/_layouts/home.html"
+      - "docs/index.md"
       - "docs/skills.md"
       - "docs/credits.md"
       - "docs/architecture.md"
+      - "docs/multi-harness.md"
       - "scripts/check_doc_counts.py"
       - ".github/workflows/doc-count-check.yml"
   push:
     branches: [main]
     paths:
       - "skills/**"
-      - "commands/**"
+      - "plugin.json"
+      - "README.md"
+      - "SECURITY.md"
+      - "USAGE.md"
+      - "INSTALL.md"
+      - "assets/banner-v2.svg"
+      - "docs/_config.yml"
+      - "docs/_layouts/home.html"
+      - "docs/index.md"
+      - "docs/skills.md"
+      - "docs/credits.md"
+      - "docs/architecture.md"
+      - "docs/multi-harness.md"
       - "scripts/check_doc_counts.py"
+      - ".github/workflows/doc-count-check.yml"
   workflow_dispatch:
 
 permissions:
@@ -33,6 +51,7 @@ jobs:
   check:
     name: Check doc counts
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 

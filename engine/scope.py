@@ -161,7 +161,7 @@ def _normalize_rule(rule, side="in"):
     # Drop userinfo only from the authority (before the first / ? #), never an '@'
     # that sits in a path or query (#277): `.../@internal`, `?u=a@evil.org` are not
     # userinfo and must not re-point the rule at the text after the '@'.
-    authority = re.split(r"[/?#]", low, 1)[0]
+    authority = re.split(r"[/?#]", low, maxsplit=1)[0]
     low = authority.split("@")[-1] + low[len(authority):]
     tok = low.split()[0] if low.split() else low   # a trailing note ('(corp range)') is not the rule
     low = tok                                       # the note is dropped for every rule form (#277), not just CIDR

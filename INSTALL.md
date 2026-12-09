@@ -21,7 +21,7 @@ Step-by-step setup for `antigravity-bughunter` (`bughunter` native Antigravity p
 |---|---|---|
 | **Curl-only** | Just Python 3.9+ | Quick hunts, scripted automation, no GUI |
 | **Burp proxy** (`cbh --burp`) | Add Burp Suite Pro/Community | All `cbh` traffic logged in Burp; one click to Repeater |
-| **Burp MCP** (conversational) | Burp Pro + MCP extension + Claude Code MCP setup | Maximum LLM-driven workflow inside Claude Code |
+| **Burp MCP** (conversational) | Burp Pro + MCP extension + Antigravity MCP setup (`~/.gemini/config/mcp_config.json`) | Maximum LLM-driven workflow inside Antigravity |
 
 All three modes are first-class supported. The skills + CLI work identically across them — you pick based on what you have installed and how you like to work.
 
@@ -77,7 +77,7 @@ pwsh ./scripts/install.ps1 -AntiGravity  # just Google AntiGravity
 pwsh ./scripts/install.ps1 -Agents -BurpMcp   # also wire your Burp MCP into those harnesses
 ```
 
-Slash commands, the plugin marketplace, and the `/hunt` engine are Claude-Code-only; other harnesses get the skill knowledge + Burp MCP. Full details and per-harness MCP snippets: [`docs/multi-harness.md`](docs/multi-harness.md).
+Slash commands, `agents/*.md`, `rules/bughunter-safety.md`, `bughunter_hackerone` MCP, and the `/hunt` engine run natively in **Antigravity** (and legacy Claude Code setups). Other flat-skill harnesses (OpenCode, Codex, Hermes) get the 100 skills + wired MCPs. Full details and per-harness MCP snippets: [`docs/multi-harness.md`](docs/multi-harness.md).
 
 ## Step 3 — (Optional) Set up Burp MCP
 
