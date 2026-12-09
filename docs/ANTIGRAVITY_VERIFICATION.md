@@ -67,6 +67,17 @@ Observed results from `pwsh ./scripts/verify-antigravity.ps1 -ValidateInstalled 
 
 ---
 
+- Also fixed `scripts/install.sh` (`NO_SHELL` shellcheck SC2034) and re-verified on `ubuntu-latest` + `windows-latest`.
+
 ## GitHub Actions CI Receipts
 
-*(Updated after pushing and executing all workflows on `chocowarsky/antigravity-bughunter`.)*
+| Workflow | Scope & Jobs | Commit Tested | Run ID | Duration | Result |
+|---|---|---|---|---|---|
+| [`antigravity-plugin.yml`](../.github/workflows/antigravity-plugin.yml) | Antigravity E2E (`ubuntu-latest` `15s`, `windows-latest` `27s`): `verify_e2e.py` + `engine` + `tests` + `research` suites | `a42dfd1` | [`48359782227`](https://github.com/chocowarsky/antigravity-bughunter/actions/runs/48359782227) | `30s` | `success` |
+| [`install-smoke.yml`](../.github/workflows/install-smoke.yml) | `shellcheck` + `bash -n`, temp-`HOME` Linux default Antigravity & multi-harness install/uninstall (`11s`), Windows PowerShell AST + default & multi-harness smoke (`15s`) | `a42dfd1` | [`48359782231`](https://github.com/chocowarsky/antigravity-bughunter/actions/runs/48359782231) | `19s` | `success` |
+| [`leak-guard.yml`](../.github/workflows/leak-guard.yml) | Repo-wide client/engagement identifier scan (`493+` files) + fail-closed self-test | `a42dfd1` | [`48359782544`](https://github.com/chocowarsky/antigravity-bughunter/actions/runs/48359782544) | `9s` | `success` |
+| [`doc-count-check.yml`](../.github/workflows/doc-count-check.yml) | 38 doc count assertions + 2 structural sums (`100` skills, `58` `hunt-*`, `16` commands) | `46c4038` | [`48359236152`](https://github.com/chocowarsky/antigravity-bughunter/actions/runs/48359236152) | `10s` | `success` |
+| [`skill-lint.yml`](../.github/workflows/skill-lint.yml) | 100-skill lint + `skill_map.py` + `gen_skill_index.py --check` + `gen_skill_catalog.py --check` | `46c4038` | [`48359235837`](https://github.com/chocowarsky/antigravity-bughunter/actions/runs/48359235837) | `10s` | `success` |
+| [`runtime-tests.yml`](../.github/workflows/runtime-tests.yml) | Python `3.9` & `3.12` deterministic engine self-tests + mock orchestration + `engine` & `tests` unittests | `46c4038` | [`48359235518`](https://github.com/chocowarsky/antigravity-bughunter/actions/runs/48359235518) | `23s` | `success` |
+| [`eval-harness.yml`](../.github/workflows/eval-harness.yml) | `py_compile eval/*.py`, `oracle_portswigger.py`, live `fp_app.py` harness sanity | `46c4038` | [`48359235409`](https://github.com/chocowarsky/antigravity-bughunter/actions/runs/48359235409) | `11s` | `success` |
+| [`research-tools.yml`](../.github/workflows/research-tools.yml) | Report harvest pipeline `test_pipeline.py` & `test_citation_identity.py` | `46c4038` | [`48359321391`](https://github.com/chocowarsky/antigravity-bughunter/actions/runs/48359321391) | `13s` | `success` |
