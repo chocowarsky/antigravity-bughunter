@@ -38,7 +38,6 @@ LOCAL_BIN="$HOME/.local/bin"
 usage() { sed -n '2,/^# ===/p' "$0" | sed 's/^#\{0,1\} \{0,1\}//'; }
 
 DO_PLUGIN=1; DO_CLAUDE=0; DO_AGENTS=0; DO_HERMES=0; DO_ANTIGRAVITY=0
-# shellcheck disable=SC2034  # --no-shell retained for legacy CLI compatibility
 DO_MCP=0; DO_H1_MCP=0; NORMALIZE=0; DETECT=0; DO_UNINSTALL=0; NO_SHELL=0; NO_CBH=0
 HAS_CLAUDE=0; HAS_OPENCODE=0; HAS_CODEX=0; HAS_HERMES=0; HAS_ANTIGRAVITY=0
 while [ $# -gt 0 ]; do
@@ -59,6 +58,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+: "$NO_SHELL"  # --no-shell retained as a no-op compatibility flag (rc files are no longer edited)
 
 # === Uninstall: remove tracked footprint cleanly; preserve other bundles' skills ===
 uninstall_bundle() {
