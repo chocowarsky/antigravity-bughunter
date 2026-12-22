@@ -12,13 +12,13 @@ Usage:
 
 Writes assets/star-history-light.svg and assets/star-history-dark.svg.
 """
-import json
+import os
 import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-REPO = sys.argv[1] if len(sys.argv) > 1 else "elementalsouls/Claude-BugHunter"
+REPO = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("GITHUB_REPOSITORY", "chocowarsky/antigravity-bughunter")
 OUT = Path(__file__).resolve().parent.parent / "assets"
 
 # Validated with the dataviz palette validator against GitHub's real surfaces:
@@ -53,9 +53,9 @@ def fetch_stars(repo):
         if not got:
             break
         stamps.extend(got)
-        page += 1
-        if page > 400:  # GitHub pagination ceiling
+        if len(got) < 100:
             break
+        page += 1
     return sorted(stamps)
 
 
@@ -97,6 +97,13 @@ def esc(s):
 
 def render(series, theme_name):
     t = THEMES[theme_name]
+    if not series:
+        # A successful empty API response is valid for a new repository.
+        label = f"{esc(REPO)}: 0 stars"
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 100" '
+                f'role="img" aria-label="{label}"><title>{label}</title>'
+                f'<text x="50%" y="55" text-anchor="middle" font-family="system-ui,sans-serif" '
+                f'font-size="18" fill="{t["ink"]}">{label}</text></svg>\n')
     t0, t1 = series[0][0], series[-1][0]
     span = max((t1 - t0).total_seconds(), 1)
     hi = series[-1][1]
@@ -136,6 +143,10 @@ def render(series, theme_name):
 
     # x labels: first, middle, last — anchored so the outer two never overrun the canvas
     xlabels = ((series[0][0], "start"), (series[len(series) // 2][0], "middle"), (t1, "end"))
+    if len(series) == 1:
+        xlabels = ((t0, "start"),)
+    elif len(series) == 2:
+        xlabels = ((t0, "start"), (t1, "end"))
     for dt, anchor in xlabels:
         x = X(dt)
         if anchor == "start":
@@ -168,14 +179,12 @@ def render(series, theme_name):
 def main():
     print(f"fetching stargazers for {REPO} …")
     stamps = fetch_stars(REPO)
-    if not stamps:
-        sys.exit("no stargazer data returned — is `gh` authenticated?")
     series = build_series(stamps)
-    print(f"  {len(stamps):,} stars, {series[0][0]:%Y-%m-%d} → {series[-1][0]:%Y-%m-%d}")
+    print(f"  {len(stamps):,} stars")
     OUT.mkdir(exist_ok=True)
     for name in THEMES:
         p = OUT / f"star-history-{name}.svg"
-        p.write_text(render(series, name))
+        p.write_bytes(render(series, name).encode("utf-8"))
         print(f"  wrote {p.relative_to(OUT.parent)} ({p.stat().st_size:,} bytes)")
 
 
